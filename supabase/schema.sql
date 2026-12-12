@@ -214,3 +214,8 @@ grant execute on function public.join_campaign(text), public.rotate_invite(text)
 
 -- ---------- realtime ----------
 alter publication supabase_realtime add table public.rolls, public.campaigns, public.characters;
+
+-- table privileges for the API role (RLS above still gates every row);
+-- without these, PostgREST returns 42501 permission denied
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles, public.campaigns, public.campaign_members, public.characters, public.rolls to authenticated;
