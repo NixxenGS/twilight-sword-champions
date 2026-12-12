@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gghRd8pF5xmX21Axz7k3EXOVRlboHwz/LZ74333oC5I=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; worker-src blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ru6S5nUJmLc/wrUnd2pCD2LDtaNdyLRnz1tmbXgcAwo=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; worker-src blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -3651,6 +3651,7 @@ function openJoinCamp(c) {
   const d = openDialog({ title: 'Campaign', sub: 'Champions in a campaign share one Hope and the same sessions', body: `<div class="list-pick" style="max-height:none">
     ${S.campaigns.map(k => `<button class="pick ${c.campaignId === k.id ? 'on' : ''}" data-r="j" data-id="${esc(k.id)}"><span><b>${esc(k.name)}</b><small>Hope ${k.hope}, session ${k.session}, ${plural(members(k).length, 'Champion')}</small></span><span>${c.campaignId === k.id ? 'Current' : ''}</span></button>`).join('')}
     <button class="pick" data-r="new"><span><b>New campaign</b><small>Starts at this Champion's Hope (${c.hope})</small></span><span>${IC.plus}</span></button>
+    <button class="pick" data-r="code"><span><b>Join with invite code</b><small>${Online.user ? 'Enter the code your GM gave you' : 'Sign in to sync first, then enter your GM\u2019s code'}</small></span><span>${IC.flag}</span></button>
     ${c.campaignId ? '<button class="pick" data-r="leave"><span><b>Leave the campaign</b><small>Back to solo Hope</small></span></button>' : ''}</div>` });
   onR(d, 'j', b => { const k = campById(b.dataset.id); if (k && c.campaignId !== k.id) linkChar(c, k); closeDialog(true); render(); });
   onR(d, 'new', async () => {
@@ -3662,6 +3663,19 @@ function openJoinCamp(c) {
   onR(d, 'leave', () => {
     const k = campOf(c); if (k) { c.hope = k.hope; c.hopePeak = Math.max(c.hopePeak, k.hopePeak); }
     linkChar(c, null); closeDialog(true); render();
+  });
+  onR(d, 'code', async () => {
+    closeDialog(true);
+    if (!Online.user) { openOnline(); toast('Sign in, then Join a campaign → Join with invite code'); return; }
+    const code = await promptDlg({ title: 'Join with invite code', label: 'Invite code from your GM', value: '', ok: 'Join' });
+    if (!code || !code.trim()) return;
+    try {
+      const cid = await must(Online.sb.rpc('join_campaign', { p_code: code.trim() }));
+      await Sync.pull();
+      const k = campById(cid);
+      if (k) { linkChar(c, k); render(); toast(`Joined ${k.name}`); }
+      else toast('Joined, but the campaign has not synced yet. Try Sync now.');
+    } catch (e) { toast('That invite code did not work. Check it with your GM.'); }
   });
 }
 function promptDlg({ title, label, value, ok }) {
@@ -3693,10 +3707,23 @@ async function deleteCampaign(k) {
   S.campaigns = S.campaigns.filter(x => x.id !== k.id); Repo.removed('camp', k.id);
   saveNow(); go('roster'); toast('Campaign deleted');
 }
+async function openInvite(k) {
+  if (!Online.user) { openOnline(); toast('Sign in to sync first — invites need your account'); return; }
+  await Sync.flush();
+  try {
+    const rows = await must(Online.sb.from('campaigns').select('invite_code').eq('id', k.id));
+    if (!rows || !rows.length) { toast('Campaign not uploaded yet. Tap Sync now, then try again.'); return; }
+    const code = rows[0].invite_code;
+    const d = openDialog({ title: 'Invite players', sub: k.name, body: `<p class="small">Players open the app, sign in, then on their Champion tap <b>Join a campaign → Join with invite code</b> and enter:</p><p style="text-align:center;font-family:monospace;font-size:26px;letter-spacing:.12em;margin:14px 0"><b>${esc(code)}</b></p><div class="dlg-f"><button class="btn" data-r="copy">Copy code</button><button class="btn ghost" data-r="rotate">New code</button></div>` });
+    onR(d, 'copy', () => { if (navigator.clipboard) navigator.clipboard.writeText(code); toast('Invite code copied'); });
+    onR(d, 'rotate', async () => { try { await must(Online.sb.rpc('rotate_invite', { p_campaign: k.id })); closeDialog(true); openInvite(k); } catch (e) { toast('Only the GM can rotate the code'); } });
+  } catch (e) { toast('Could not load the invite code. Check your connection.'); }
+}
 function openCampMenu() {
   const k = curCamp(); if (!k) return;
   menuDlg(k.name, [
     { l: 'Rename', i: IC.edit, fn: async () => { const n = await promptDlg({ title: 'Rename campaign', label: 'Campaign name', value: k.name, ok: 'Rename' }); if (n === null || !n.trim()) return; k.name = n.trim().slice(0, 80); touchCamp(k); render(); } },
+    { l: 'Invite players', s: 'Show the invite code players enter to join', i: IC.flag, fn: () => openInvite(k) },
     { l: 'Export campaign', s: 'JSON file with the campaign and its Champions', i: IC.down, fn: () => openExport(members(k), slug(k.name), [k]) },
     { l: 'Settings', s: 'Theme, GM rulings, dice animation', i: IC.gear, fn: openSettings },
     { l: 'Delete campaign', i: IC.trash, danger: true, fn: () => deleteCampaign(k) },
