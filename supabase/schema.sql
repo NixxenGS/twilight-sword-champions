@@ -140,7 +140,7 @@ create policy profiles_update on public.profiles for update using (id = auth.uid
 -- campaigns: members read; anyone signed in can create their own; only the GM edits; only the owner deletes
 create policy campaigns_select on public.campaigns for select using (public.is_member(id) or owner_id = auth.uid());
 create policy campaigns_insert on public.campaigns for insert with check (owner_id = auth.uid());
-create policy campaigns_update on public.campaigns for update using (public.is_gm(id)) with check (public.is_gm(id));
+create policy campaigns_update on public.campaigns for update using (owner_id = auth.uid() or public.is_gm(id)) with check (owner_id = auth.uid() or public.is_gm(id)); -- owner clause: upsert of a new campaign checks update policy before GM trigger runs
 create policy campaigns_delete on public.campaigns for delete using (owner_id = auth.uid());
 
 -- members: see your own memberships and your party; join only through join_campaign();
