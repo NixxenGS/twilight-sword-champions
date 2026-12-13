@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TKjbAmWBWeKQpuf4fP3cNI2RuAS4jT61HE0UqPIYnxc=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k1Ld/X42jBCndhDJEFk5iFNIV1/LR/XB67CcxtVEsw0=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -1398,7 +1398,7 @@ function normalize(raw, rep) {
 
 /* ---------- campaigns ---------- */
 function blankCampaign(name) {
-  return { id: uid(), v: SCHEMA_VERSION, created: nowISO(), updated: nowISO(), name: name || 'New campaign', hope: 1, hopePeak: 1, session: 1, lastHopeSession: null, firstQuestDone: false, legend: false, scourge: { name: 'The Scourge', despair: 20, start: 20 }, regions: [], developments: [], tracks: [], countdowns: [], notes: '', log: [] };
+  return { id: uid(), v: SCHEMA_VERSION, created: nowISO(), updated: nowISO(), name: name || 'New campaign', hope: 1, hopePeak: 1, session: 1, lastHopeSession: null, firstQuestDone: false, legend: false, scourge: { name: 'The Scourge', despair: 20, start: 20 }, regions: [], developments: [], tracks: [], countdowns: [], notes: '', log: [], gmNotes: {}, enemies: [] };
 }
 function normCampaign(raw, rep) {
   rep = rep || mkRep('');
@@ -1420,6 +1420,11 @@ function normCampaign(raw, rep) {
   k.tracks = cArr(raw.tracks, rep, 'Tracks', 20).filter(isObj).map(t => { const mn = cInt(t.min, -999, 999, 0), mx = Math.max(mn, cInt(t.max, -999, 999, 10)); return { id: cId(t.id, null, '', seen), name: cStr(t.name, 40, 'Track') || 'Track', min: mn, max: mx, value: clamp(cInt(t.value, -999, 999, mn), mn, mx) }; });
   k.countdowns = cArr(raw.countdowns, rep, 'Countdowns', 30).filter(isObj).map(t => ({ id: cId(t.id, null, '', seen), name: cStr(t.name, 60, 'Task') || 'Task', die: cEnum(cInt(t.die, 0, 20, 20), [20, 12, 10, 8, 6, 4], 20), done: cBool(t.done) }));
   k.notes = cStr(raw.notes, LIM.long, '');
+  k.gmNotes = {}; if (isObj(raw.gmNotes)) Object.keys(raw.gmNotes).slice(0, 100).forEach(id => { if (cKey(id)) k.gmNotes[id] = cStr(raw.gmNotes[id], 2000, ''); });
+  k.enemies = cArr(raw.enemies, rep, 'Enemies', 60).filter(isObj).map(e => ({ id: cId(e.id, null, '', seen), name: cStr(e.name, 80, 'Enemy') || 'Enemy',
+    hearts: cInt(e.hearts, -99, 999, 10), maxHearts: Math.max(1, cInt(e.maxHearts, 1, 999, 10)), stamina: cInt(e.stamina, 0, 99, 0), armor: cInt(e.armor, 0, 99, 0),
+    threat: cInt(e.threat, 1, 9, 1), notes: cStr(e.notes, 1000, ''),
+    actions: cArr(e.actions, null, '', 6).filter(isObj).map(a => ({ name: cStr(a.name, 60, 'Attack') || 'Attack', hit: a.hit === null || a.hit === undefined ? null : cInt(a.hit, 1, 12, null), damage: cStr(a.damage, 20, '1D6') || '1D6', note: cStr(a.note, 200, '') })) }));
   k.log = cArr(raw.log, rep, 'Campaign log', 500).slice(0, 300).map(normLog).filter(Boolean);
   return k;
 }
@@ -3409,7 +3414,7 @@ function campHTML(k) {
   return `${ro ? '<div class="alert" role="status">Player view: campaign info is GM-only. Changes from your GM appear here live.</div>' : ''}<div class="sheet camp" data-tab="${ui.ctab}">
     <div class="col">${kParty(k)}${kTracks(k)}</div>
     <div class="col">${kLands(k)}${kDevs(k)}</div>
-    <div class="col">${kCountdowns(k)}${kNotes(k)}</div></div>`;
+    <div class="col">${kEnemies(k)}${kCountdowns(k)}${kNotes(k)}</div></div>`;
 }
 function kParty(k) {
   const m = members(k), adv = Math.floor(k.hopePeak / 4), next = (adv + 1) * 4, lh = k.lastHopeSession === k.session;
@@ -3428,6 +3433,8 @@ function kParty(k) {
     ${m.length ? `<ul class="mlist">${m.map(c => `<li>${c._remote ? `<b>${esc(c.name || 'Unnamed')}</b> <span class="tag">Player</span>` : `<button class="linkish" data-act="open" data-id="${esc(c.id)}">${esc(c.name || 'Unnamed')}</button>`}
       <span class="small muted">${esc(kinOf(c).n)}, ${esc(wayTitle(c))}</span>
       <span class="mtags"><span style="color:var(--heart)">${IC.heart} ${c.hearts.cur}/${maxH(c)}</span>${c.boon ? `<span class="tag">${sess(c).boonUsed ? 'Boon (used one)' : 'Boon'}</span>` : ''}${advAvail(c) > 0 ? '<span class="tag">Advancement</span>' : ''}${c.status.ko.on ? '<span class="tag" style="color:var(--bad)">K.O.</span>' : ''}</span>
+      ${canEditCamp(k) ? `<button class="btn sm ghost" data-act="k-gmnote" data-id="${esc(c.id)}">${k.gmNotes[c.id] ? 'GM note' : '+ GM note'}</button>` : ''}
+      ${canEditCamp(k) && k.gmNotes[c.id] ? `<span class="small muted">GM: ${esc(k.gmNotes[c.id])}</span>` : ''}
       ${c._remote ? '' : `<button class="ib sm" data-act="k-unlink" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name || 'Unnamed')} from the campaign">${IC.x}</button>`}</li>`).join('')}</ul>`
       : '<p class="small muted">No Champions in this campaign yet.</p>'}
     <div class="row"><button class="btn sm" data-act="k-link">${IC.plus} Add Champions</button><button class="btn sm ghost" data-act="new">${IC.plus} New Champion</button></div>
@@ -3492,8 +3499,91 @@ function kNotes(k) {
 }
 
 /* ---------- dialogs ---------- */
+
+const ENEMY_PRESETS = [
+  { name: 'Bogoblin', hearts: 8, maxHearts: 8, stamina: 0, armor: 0, threat: 1, notes: 'Sneaky pack hunter.', actions: [
+    { name: 'Rusty knife', hit: 8, damage: '1D6', note: 'Close' }, { name: 'Throw stones', hit: 7, damage: '1D4', note: 'Near' },
+    { name: 'Trip', hit: 8, damage: '1D2', note: 'Target falls prone' }, { name: 'Flee and regroup', hit: null, damage: '0', note: 'Move away' }] },
+  { name: 'Skeleton', hearts: 12, maxHearts: 12, stamina: 0, armor: 1, threat: 1, notes: 'Mindless undead.', actions: [
+    { name: 'Bone sword', hit: 8, damage: '1D8', note: 'Close' }, { name: 'Shield bash', hit: 7, damage: '1D4', note: 'Push' },
+    { name: 'Rattle', hit: null, damage: '0', note: 'Fear check' }, { name: 'Bone sword', hit: 8, damage: '1D8', note: 'Close' }] },
+  { name: 'Dire Wolf', hearts: 14, maxHearts: 14, stamina: 1, armor: 0, threat: 1, notes: 'Fast, hunts in packs.', actions: [
+    { name: 'Bite', hit: 9, damage: '1D8', note: 'Close' }, { name: 'Pounce', hit: 8, damage: '1D6', note: 'Knock prone' },
+    { name: 'Howl', hit: null, damage: '0', note: 'Call the pack' }, { name: 'Bite', hit: 9, damage: '1D8', note: 'Close' }] },
+  { name: 'Cultist', hearts: 10, maxHearts: 10, stamina: 2, armor: 0, threat: 1, notes: 'Servant of the Scourge.', actions: [
+    { name: 'Ritual dagger', hit: 8, damage: '1D6', note: 'Close' }, { name: 'Dark bolt', hit: 8, damage: '1D8', note: 'Near, cannot be parried' },
+    { name: 'Hex', hit: 7, damage: '1D4', note: 'Confusion' }, { name: 'Dark bolt', hit: 8, damage: '1D8', note: 'Near' }] },
+  { name: 'Ogre Brute', hearts: 30, maxHearts: 30, stamina: 2, armor: 2, threat: 2, notes: 'Slow, devastating.', actions: [
+    { name: 'Club', hit: 8, damage: '2D6', note: 'Close, cannot be parried' }, { name: 'Throw boulder', hit: 7, damage: '2D4', note: 'Far' },
+    { name: 'Stomp', hit: 8, damage: '1D10', note: 'All Close Champions' }, { name: 'Roar', hit: null, damage: '0', note: 'Fear check' },
+    { name: 'Club', hit: 8, damage: '2D6', note: 'Close' }, { name: 'Grab and squeeze', hit: 7, damage: '1D8', note: 'Grapple' }] },
+];
+function kEnemies(k) {
+  if (!canEditCamp(k)) return '';
+  const list = k.enemies.map(e => `<li class="${e.hearts <= 0 ? 'done' : ''}"><span class="grow"><b>${esc(e.name)}</b> <span class="tag">Threat ${e.threat}</span><br>
+    <span class="small muted">Hearts ${e.hearts}/${e.maxHearts} · Stamina ${e.stamina} · Armor ${e.armor}${e.notes ? ` · ${esc(e.notes)}` : ''}</span></span>
+    <span class="stepper"><button data-act="k-enemyhp" data-id="${esc(e.id)}" data-d="-1" aria-label="Damage ${esc(e.name)}">−</button><b>${e.hearts}</b><button data-act="k-enemyhp" data-id="${esc(e.id)}" data-d="1" aria-label="Heal ${esc(e.name)}">+</button></span>
+    <button class="btn sm" data-act="k-enemyroll" data-id="${esc(e.id)}">${IC.dice} Action</button>
+    <button class="btn sm ghost" data-act="k-enemyedit" data-id="${esc(e.id)}">Edit</button>
+    <button class="ib sm" data-act="k-enemydel" data-id="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${IC.trash}</button>
+    <span class="small muted" style="flex-basis:100%">${e.actions.map((a, i) => `${i + 1}. ${esc(a.name)}${a.hit ? ` [${a.hit}]` : ''} ${esc(a.damage)}${a.note ? ` (${esc(a.note)})` : ''}`).join(' · ')}</span></li>`).join('');
+  return `<section class="panel" data-t="gm"><h2 class="ph">Enemies</h2>
+    <p class="small muted" style="margin-top:0">GM only. Roll a D${''}4/D6 action matrix, track Hearts, Stamina, Armor and Threat.</p>
+    ${k.enemies.length ? `<ul class="dlist">${list}</ul>` : '<p class="small muted">No enemies yet. Add a premade or build your own.</p>'}
+    <div class="row"><button class="btn sm" data-act="k-enemyadd">${IC.plus} Add enemy</button></div></section>`;
+}
+function openEnemy(k, id) {
+  const e0 = k.enemies.find(x => x.id === id);
+  const e = e0 ? JSON.parse(JSON.stringify(e0)) : { id: uid(), name: '', hearts: 10, maxHearts: 10, stamina: 0, armor: 0, threat: 1, notes: '', actions: [{ name: 'Attack', hit: 8, damage: '1D6', note: '' }] };
+  const d = openDialog({ title: e0 ? `Edit ${e0.name}` : 'Add enemy', body: '<div class="eb"></div>', wide: true });
+  function draw() {
+    $('.eb', d).innerHTML = `
+      ${e0 ? '' : `<label class="f" style="margin-top:0"><span>Premade</span><select class="in" data-r="preset"><option value="">Custom enemy</option>${ENEMY_PRESETS.map((p, i) => `<option value="${i}">${esc(p.name)} — Hearts ${p.maxHearts}, Threat ${p.threat}</option>`).join('')}</select></label>`}
+      <label class="f"><span>Name</span><input class="in" data-g="name" value="${esc(e.name)}" maxlength="80" placeholder="Bogoblin" autocomplete="off"></label>
+      <div class="row">${[['maxHearts','Hearts'],['stamina','Stamina'],['armor','Armor'],['threat','Threat']].map(([f,l]) => `<label class="f grow"><span>${l}</span><input class="in" type="number" data-g="${f}" value="${e[f]}" min="0" max="999"></label>`).join('')}</div>
+      <label class="f"><span>Notes</span><input class="in" data-g="notes" value="${esc(e.notes)}" maxlength="300" placeholder="Weakness, agenda, loot…"></label>
+      <label class="f"><span>Action matrix — one per line: Name | hit target (or -) | damage | note</span>
+      <textarea class="in" data-g="actions" rows="6">${esc(e.actions.map(a => `${a.name} | ${a.hit || '-'} | ${a.damage} | ${a.note}`).join('\n'))}</textarea></label>
+      <p class="small muted">4 actions roll on a D4, 5–6 on a D6, like the Monster Cards. Hit target: roll D12 equal or under. Use - for auto-hit.</p>
+      <div class="dlg-f"><button class="btn pri" data-r="ok">${e0 ? 'Save' : 'Add enemy'}</button></div>`;
+    const sel = $('[data-r="preset"]', d);
+    if (sel) sel.onchange = () => { if (sel.value !== '') Object.assign(e, JSON.parse(JSON.stringify(ENEMY_PRESETS[+sel.value])), { id: e.id }); draw(); };
+  }
+  draw();
+  onR(d, 'ok', () => {
+    $$('[data-g]', d).forEach(i => { if (i.dataset.g !== 'actions') e[i.dataset.g] = i.type === 'number' ? Math.max(0, parseInt(i.value) || 0) : i.value.trim(); });
+    e.name = e.name.slice(0, 80) || 'Enemy'; e.maxHearts = Math.max(1, e.maxHearts); e.threat = clamp(e.threat || 1, 1, 9);
+    if (!e0 || e.hearts > e.maxHearts) e.hearts = e.maxHearts;
+    e.actions = $('[data-g="actions"]', d).value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 6).map(l => {
+      const [name, hit, damage, note] = l.split('|').map(x => (x || '').trim());
+      return { name: (name || 'Attack').slice(0, 60), hit: hit && hit !== '-' ? clamp(parseInt(hit) || 8, 1, 12) : null, damage: (damage || '1D6').slice(0, 20), note: (note || '').slice(0, 200) };
+    });
+    if (!e.actions.length) e.actions = [{ name: 'Attack', hit: 8, damage: '1D6', note: '' }];
+    const i = k.enemies.findIndex(x => x.id === e.id); if (i >= 0) k.enemies[i] = e; else k.enemies.push(e);
+    touchCamp(k); closeDialog(true); render(); toast(`${e.name} ${e0 ? 'saved' : 'added'}`);
+  });
+}
+function rollEnemyAction(k, e) {
+  const die = e.actions.length <= 4 ? 4 : 6;
+  const idx = Math.min(e.actions.length - 1, rnd(die) - 1);
+  const a = e.actions[idx];
+  const hitRoll = a.hit ? rnd(12) : null;
+  const hit = !a.hit || hitRoll <= a.hit;
+  const dmg = hit && a.damage !== '0' ? rollExpr(a.damage).sum : 0;
+  const text = `D${die} → ${idx + 1}. ${a.name}${a.hit ? ` [${a.hit}] rolled ${hitRoll}: ${hit ? 'hit' : 'miss'}` : ' (auto)'}${dmg ? `, ${dmg} damage (${a.damage})` : ''}${a.note ? ` — ${a.note}` : ''}`;
+  campLog(k, { kind: 'roll', title: e.name, text, tone: hit ? 'no' : 'ok' });
+  touchCamp(k); render(); toast(`${e.name}: ${text}`);
+}
+function openGmNote(k, charId) {
+  const c = members(k).find(x => x.id === charId); if (!c) return;
+  const d = openDialog({ title: `GM note — ${c.name || 'Unnamed'}`, sub: 'Only the GM sees this in the app', body: `
+    <label class="f" style="margin-top:0"><span>Note</span><textarea class="in" id="gmNote" rows="5" maxlength="2000" placeholder="Secret, hook, reminder…">${esc(k.gmNotes[charId] || '')}</textarea></label>
+    <div class="dlg-f"><button class="btn pri" data-r="ok">Save note</button></div>` });
+  onR(d, 'ok', () => { const v = $('#gmNote', d).value.trim().slice(0, 2000); if (v) k.gmNotes[charId] = v; else delete k.gmNotes[charId]; touchCamp(k); closeDialog(true); render(); });
+}
+
 function openQuest(k) {
-  const st = { region: (k.regions.find(r => r.despair > 0) || {}).id || '', deeds: 1, first: !k.firstQuestDone };
+  const st = { region: (k.regions.find(r => r.despair > 0) || {}).id || '', deeds: 1, first: !k.firstQuestDone, tagged: new Set(members(k).map(c => c.id)) };
   const d = openDialog({ title: 'Complete a quest', sub: k.name, body: '<div class="qb"></div>' });
   function draw() {
     const r = k.regions.find(x => x.id === st.region), gain = st.deeds + (st.first ? 1 : 0);
@@ -3505,6 +3595,8 @@ function openQuest(k) {
       <div class="ctl"><span id="deedL">Deeds done</span><div class="seg" role="group" aria-labelledby="deedL">${[0, 1, 2, 3].map(n => `<button data-r="deeds" data-v="${n}" class="${st.deeds === n ? 'on' : ''}" aria-pressed="${st.deeds === n}">${n}</button>`).join('')}</div></div>
       <p class="small muted" style="margin-top:0">+1 Hope for each deed, at most 3 per quest.</p>
       <label class="check"><input type="checkbox" data-r="first" ${st.first ? 'checked' : ''} ${k.firstQuestDone ? 'disabled' : ''}><span><b>First quest of the campaign</b><br><span class="small muted">${k.firstQuestDone ? 'Already claimed.' : '+1 Hope, once per campaign.'}</span></span></label>
+      <div class="sub">Champions on this quest</div>
+      ${members(k).length ? members(k).map(c => `<label class="check"><input type="checkbox" data-r="tag" data-id="${esc(c.id)}" ${st.tagged.has(c.id) ? 'checked' : ''}><span>${esc(c.name || 'Unnamed')}</span></label>`).join('') : '<p class="small muted">No Champions in this campaign yet.</p>'}
       <div class="qsum">${lines.map(l => `<div>${esc(l)}</div>`).join('')}</div>
       <div class="dlg-f"><button class="btn ghost" data-r="cancel">Cancel</button><button class="btn pri" data-r="ok">Complete quest</button></div>`;
     const sel = $('[data-q="region"]', d); if (sel) sel.onchange = () => { st.region = sel.value; draw(); };
@@ -3512,6 +3604,7 @@ function openQuest(k) {
   draw();
   onR(d, 'deeds', b => { st.deeds = +b.dataset.v; draw(); });
   onR(d, 'first', b => { st.first = b.checked; draw(); });
+  onR(d, 'tag', b => { if (b.checked) st.tagged.add(b.dataset.id); else st.tagged.delete(b.dataset.id); });
   onR(d, 'cancel', () => closeDialog(true));
   onR(d, 'ok', () => {
     const r = k.regions.find(x => x.id === st.region), gain = st.deeds + (st.first ? 1 : 0);
@@ -3521,7 +3614,8 @@ function openQuest(k) {
       if (st.first) k.firstQuestDone = true;
       if (r) { const was = r.despair; drop = lowerRegion(k, r, 1); freed = was > 0 && r.despair === 0; }
     });
-    campLog(k, { kind: 'hope', title: 'Quest complete', text: `+${gain} Hope (now ${k.hope})${r ? `. ${r.name} Despair ${r.despair}` : ''}${k.legend && drop ? `. ${k.scourge.name} Despair ${k.scourge.despair}` : ''}`, tone: 'ok' });
+    const taggedNames = members(k).filter(c => st.tagged.has(c.id)).map(c => c.name || 'Unnamed');
+    campLog(k, { kind: 'hope', title: 'Quest complete', text: `${taggedNames.length ? taggedNames.join(', ') + ' — ' : ''}+${gain} Hope (now ${k.hope})${r ? `. ${r.name} Despair ${r.despair}` : ''}${k.legend && drop ? `. ${k.scourge.name} Despair ${k.scourge.despair}` : ''}`, tone: 'ok' });
     touchCamp(k); closeDialog(true); render();
     if (freed) toast(`${r.name} is free from Despair. Time for a party!`);
     else if (k.legend && drop && k.scourge.despair === 0) toast('The Scourge\'s Despair is 0: the final battle begins.');
@@ -3749,6 +3843,12 @@ Object.assign(ACT, {
   ctab: t => { ui.ctab = t.dataset.t; render(); window.scrollTo(0, 0); },
   'k-hope': t => { const k = curCamp(); withDevs(k, () => setHope(k, k.hope + +t.dataset.d)); campLog(k, { kind: 'hope', title: 'Hope', text: `Now ${k.hope}` }); touchCamp(k); render(); },
   'k-quest': () => openQuest(curCamp()),
+  'k-gmnote': t => openGmNote(curCamp(), t.dataset.id),
+  'k-enemyadd': () => openEnemy(curCamp()),
+  'k-enemyedit': t => openEnemy(curCamp(), t.dataset.id),
+  'k-enemydel': t => { const k = curCamp(); k.enemies = k.enemies.filter(x => x.id !== t.dataset.id); touchCamp(k); render(); },
+  'k-enemyhp': t => { const k = curCamp(), e = k.enemies.find(x => x.id === t.dataset.id); if (e) { e.hearts = clamp(e.hearts + +t.dataset.d, -99, e.maxHearts); touchCamp(k); render(); } },
+  'k-enemyroll': t => { const k = curCamp(), e = k.enemies.find(x => x.id === t.dataset.id); if (e) rollEnemyAction(k, e); },
   'k-session': () => newSession(curCamp()),
   'k-link': () => openLink(curCamp()),
   'k-unlink': t => { const c = S.chars.find(x => x.id === t.dataset.id), k = curCamp(); if (!c) return; c.hope = k.hope; c.hopePeak = Math.max(c.hopePeak, k.hopePeak); linkChar(c, null); render(); toast(`${c.name || 'Champion'} left the campaign`); },
