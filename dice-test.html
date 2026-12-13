@@ -5,5 +5,5 @@
 import DiceBox from 'https://cdn.jsdelivr.net/npm/@3d-dice/dice-box@1.1.4/dist/dice-box.es.min.js';
 const box=new DiceBox({container:'#dice3d',assetPath:'/twilight-sword-champions/assets/',theme:'default',themeColor:'#0e7c86',scale:5,throwForce:8,spinForce:6});
 await box.init(); document.getElementById('s').textContent='ready';
-document.getElementById('r').onclick=async()=>{document.getElementById('s').textContent='rolling';const res=await box.roll('2d12@7,11');document.getElementById('s').textContent='done '+JSON.stringify(res);};
+document.getElementById('r').onclick=async()=>{document.getElementById('s').textContent='rolling';box.clear(); await box.add({type:'d12',values:[7]}); const res=await box.add({type:'d12',values:[11]});document.getElementById('s').textContent='done '+JSON.stringify(res);};
 </script>
