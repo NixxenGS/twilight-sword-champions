@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5w0bUqgCiSHqH8yKghonOwXNC06pvoFygJePs6EyTzI=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fhx40xTBk6dL6WWGgRULTfHpcd89NS8YEa4uduKZmeM=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -265,6 +265,11 @@ button.abil:hover .av{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-s
 .hex input{position:relative;width:52px;text-align:center;border:0;background:transparent;font-family:Cinzel,Georgia,serif;font-weight:800;font-size:1.15rem;padding:0}
 .hex input:focus{outline:none}
 .zin label span{font-family:Cinzel,Georgia,serif;font-variant-caps:small-caps;font-size:.75rem;color:var(--muted);font-weight:700}
+.zin-math{display:flex;gap:6px;margin-top:8px;align-items:stretch}
+.zin-math .zin-amt{flex:1 1 72px;min-width:0;text-align:center}
+.zin-math .zin-den{flex:1 1 96px;min-width:0;width:auto}
+.zin-math .btn{flex:0 0 auto}
+.zin-err{color:var(--bad);font-weight:700;text-align:center;margin:6px 0 0}
 .full-flags{display:flex;gap:6px;flex-wrap:wrap}
 
 /* Feats */
@@ -1883,7 +1888,7 @@ const Repo = {
 /* ============================================================
    APP: views, sheet, wizard, actions
    ============================================================ */
-const ui = { view: 'roster', id: null, campId: null, tab: 'champ', ctab: 'party', edit: false, wiz: null, logSeen: {} };
+const ui = { view: 'roster', id: null, campId: null, tab: 'champ', ctab: 'party', edit: false, wiz: null, logSeen: {}, zinAmt: '', zinDen: 'green' };
 const PREV_VALS = {};
 const cur = () => S.chars.find(c => c.id === ui.id);
 const ACT = {};
@@ -2124,6 +2129,8 @@ function pInv(c) {
     <div class="sub">Zin</div>
     <div class="zin">${[['green', 'Green', 'var(--zin-g)'], ['blue', 'Blue', 'var(--zin-b)'], ['red', 'Red', 'var(--zin-r)'], ['silver', 'Silver', 'var(--zin-s)'], ['gold', 'Gold', 'var(--zin-au)']].map(([k, l, col]) => `<label><span class="hex">${shape(HEX_P, `color-mix(in srgb, ${col} 14%, var(--panel))`, col, 1.4, '')}<input type="number" inputmode="numeric" min="0" data-bind="zin.${k}" value="${c.zin[k]}" aria-label="${l} Zin"></span><span>${l}</span></label>`).join('')}</div>
     <p class="small muted" style="text-align:center;margin:4px 0 0">10 green = 1 blue, 10 blue = 1 red, 5 red = 1 silver, 10 red = 1 gold. Worth ${zinTotal(c.zin)} green.</p>
+    <div class="zin-math"><input class="in zin-amt" id="zinAmt" type="number" inputmode="numeric" min="1" step="1" placeholder="Amount" aria-label="Zin amount" value="${esc(ui.zinAmt || '')}"><select class="in zin-den" id="zinDen" aria-label="Zin denomination">${ZIN_DEN.map(([k]) => `<option value="${k}" ${ui.zinDen === k ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select><button class="btn sm pri" data-act="zin-quick" data-d="1">Add</button><button class="btn sm ghost" data-act="zin-quick" data-d="-1">Subtract</button></div>
+    <p class="small zin-err" id="zinErr" role="alert" hidden></p>
     <div class="sub">Ingredients and components</div>
     <div class="row between"><span class="small">${c.ingr.length ? esc(c.ingr.slice(0, 6).map(i => `${i.n} ×${i.qty}`).join(', ')) + (c.ingr.length > 6 ? `, and ${c.ingr.length - 6} more` : '') : 'None gathered yet.'}</span><button class="btn sm ghost mobile-only" data-act="tab" data-t="camp">Open Camp</button></div>
   </section>`;
@@ -3539,6 +3546,29 @@ function payZin(z, price) {
     for (let j = i - 1; j >= 0; j--) { const [kk, vv] = ZIN_DEN[j]; const n = Math.floor(change / vv); z[kk] = (+z[kk] || 0) + n; change -= n * vv; }
   }
   return true;
+}
+function zinConsolidate(z) {
+  let total = zinTotal(z);
+  for (let i = ZIN_DEN.length - 1; i >= 0; i--) { const [k, v] = ZIN_DEN[i], n = Math.floor(total / v); z[k] = n; total -= n * v; }
+}
+function zinQuick(sign) {
+  const c = cur(); if (!c) return;
+  const amtEl = $('#zinAmt'), denEl = $('#zinDen'), errEl = $('#zinErr');
+  const amount = Math.floor(+((amtEl && amtEl.value) || ui.zinAmt) || 0);
+  const den = (denEl && denEl.value) || ui.zinDen;
+  const entry = ZIN_DEN.find(([k]) => k === den);
+  const fail = msg => { if (errEl) { errEl.textContent = msg; errEl.hidden = false; } toast(msg); if (amtEl) amtEl.focus({ preventScroll: true }); };
+  if (!entry || amount < 1) { fail('Enter a Zin amount first'); return; }
+  ui.zinDen = den;
+  const green = amount * entry[1];
+  if (sign > 0) { c.zin[den] = (+c.zin[den] || 0) + amount; zinConsolidate(c.zin); }
+  else {
+    if (zinTotal(c.zin) < green) { fail(`Not enough Zin: you have ${zinTotal(c.zin)} green, need ${green} green`); return; }
+    payZin(c.zin, green); zinConsolidate(c.zin);
+  }
+  logZin(c, `${sign > 0 ? '+' : '-'}${amount} ${den} Zin`);
+  ui.zinAmt = ''; touch(c); render();
+  const next = $('#zinAmt'); if (next) next.focus({ preventScroll: true });
 }
 function tradeValue(it) {
   const w = findWeapon(it.n), i = findItem(it.n), a = findArmor(it.n), g = ING_BY[String(it.n).toLowerCase()];
@@ -5503,6 +5533,7 @@ Object.assign(ACT, {
   'camp-make': () => openCamp(),
   arrows: () => makeArrows(),
   trade: () => openTrade(),
+  'zin-quick': t => zinQuick(+t.dataset.d),
   scout: () => { const c = cur(); openRoll({ title: 'Scout', sub: 'Perception. On a success the GM reveals a landmark or cuts tomorrow\'s travel rolls.', abil: 'PER', opt: has(c, 'pathfinder') ? [{ l: 'Pathfinder', e: 1, on: true }] : [] }); },
   watch: () => openRoll({ title: 'Keep watch', sub: 'If Monsters approach the camp, roll Perception with Advantage to spot them before they attack.', abil: 'PER', opt: [{ l: 'Keeping watch', e: 1, on: true }] }),
   'ingr-step': t => { const c = cur(), i = c.ingr.find(x => x.uid === t.dataset.id); if (!i) return; i.qty += +t.dataset.d; if (i.qty <= 0) c.ingr = c.ingr.filter(x => x !== i); touch(c); render(); },
@@ -5566,6 +5597,7 @@ document.addEventListener('click', e => {
   if (fn) fn(t, e);
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'zinAmt') { e.preventDefault(); zinQuick(1); return; }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role="button"][data-act]')) { e.preventDefault(); e.target.click(); }
 });
 function bindInput(t) {
@@ -5589,11 +5621,13 @@ function wzInput(t, isChange) {
 }
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.id === 'zinAmt') ui.zinAmt = t.value;
   if (t.dataset.bind !== undefined && t.tagName !== 'SELECT') bindInput(t);
   if (t.dataset.wz !== undefined && t.tagName !== 'SELECT' && t.type !== 'checkbox') wzInput(t, false);
 });
 document.addEventListener('focusin', e => { const t = e.target; if (t.dataset && t.dataset.bind && t.dataset.bind.startsWith('zin.')) t.dataset.prev = t.value; });
 document.addEventListener('change', e => {
+  if (e.target.id === 'zinDen') ui.zinDen = e.target.value;
   const zt = e.target;
   if (zt.dataset && zt.dataset.bind && zt.dataset.bind.startsWith('zin.') && zt.dataset.prev !== undefined) {
     const c = cur(), den = zt.dataset.bind.slice(4), from = parseInt(zt.dataset.prev) || 0, to = Math.max(0, parseInt(zt.value) || 0);
