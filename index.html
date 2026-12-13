@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-paRSIdGHQ3SgTlPkLtourXF086ZwG51aCo6tDfsMmgk=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: https://cdn.jsdelivr.net; worker-src blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LhHJB7wreJ8mT7lltWqDOUkNn9tmdVSft1nGBndUnl0=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: https://cdn.jsdelivr.net; worker-src blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -1100,7 +1100,7 @@ function reelsHTML(specs, small) {
   return `<div class="reels ${small ? 'sm' : ''}">${specs.map(s => `<div class="reel" data-d="d${s.max}"><div class="strip"><span>?</span></div></div>`).join('')}</div>`;
 }
 
-let DICE3D=null,DICE3D_FAIL=false;
+let DICE3D=null,DICE3D_FAIL=false,DICE3D_INIT=null;
 async function roll3D(specs){
  if(DICE3D_FAIL||!motionOn())return false;
  try{
@@ -1109,9 +1109,9 @@ async function roll3D(specs){
    const mod=await import('https://cdn.jsdelivr.net/npm/@3d-dice/dice-box@1.1.4/dist/dice-box.es.min.js');
    const DiceBox=mod.default;
    DICE3D=new DiceBox({container:'#dice3d',origin:'https://cdn.jsdelivr.net/npm/@3d-dice/dice-box@1.1.4/dist',assetPath:'/assets/',theme:'default',themeColor:'#0e7c86',scale:7,gravity:1,spinForce:6,throwForce:5,startingHeight:8});
-   await DICE3D.init();
+   DICE3D_INIT=DICE3D.init(); await DICE3D_INIT;
   }
-  const groups={}; specs.forEach(sp=>{(groups[sp.max]=groups[sp.max]||[]).push(sp.val);});
+  if(DICE3D_INIT)await DICE3D_INIT; const groups={}; specs.forEach(sp=>{(groups[sp.max]=groups[sp.max]||[]).push(sp.val);});
   const notation=Object.entries(groups).map(([d,vals])=>`${vals.length}d${d}@${vals.join(',')}`).join('+');
   await Promise.race([DICE3D.roll(notation),new Promise(r=>setTimeout(r,3500))]);
   setTimeout(()=>{try{DICE3D.clear()}catch(e){}},1400);
