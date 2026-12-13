@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5KrtCHA3zoNns0KBiBesEqbggiG6YHyYCTY86vJwpiU=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: https://cdn.jsdelivr.net; worker-src blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-7PMB1a6W6JX6hPX76fjrvMGYG1HONZFujcngQsVaRSU=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -391,6 +391,7 @@ button.abil:hover .av{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-s
 .reel.one{border-color:var(--gold)}
 .reel.rr::before{content:"↻";position:absolute;left:4px;top:1px;font-size:.7rem;color:var(--gold);z-index:2}
 
+#dice3d{position:fixed;inset:0;z-index:99999;pointer-events:none}#dice3d canvas{width:100%!important;height:100%!important;display:block}
 .verdict{text-align:center;font-family:Cinzel,Georgia,serif;font-weight:800;font-size:1.6rem;margin:12px 0 2px;line-height:1.1;min-height:1.8rem}
 .verdict small{display:block;font-family:Alegreya,Georgia,serif;font-weight:400;font-size:.9rem;color:var(--muted);margin-top:4px}
 .verdict.ok{color:var(--teal-ink)}.verdict.no{color:var(--bad)}.verdict.cr{color:var(--gold)}.verdict.cf{color:var(--bad)}
@@ -1087,7 +1088,26 @@ function reelsHTML(specs, small) {
   return `<div class="reels ${small ? 'sm' : ''}">${specs.map(s => `<div class="reel" data-d="d${s.max}"><div class="strip"><span>?</span></div></div>`).join('')}</div>`;
 }
 
+
+let DICE3D=null,DICE3D_FAIL=false,DICE3D_INIT=null;
+async function roll3D(specs){
+ if(DICE3D_FAIL||!motionOn())return false;
+ try{
+  if(!DICE3D){
+   let el=document.getElementById('dice3d'); if(!el){el=document.createElement('div');el.id='dice3d';document.body.appendChild(el);}
+   const mod=await import('https://cdn.jsdelivr.net/npm/@3d-dice/dice-box@1.1.4/dist/dice-box.es.min.js');
+   DICE3D=new mod.default({container:'#dice3d',assetPath:'/twilight-sword-champions/assets/',theme:'default',themeColor:'#0e7c86',scale:5,throwForce:6,spinForce:5});
+   DICE3D_INIT=DICE3D.init();
+  }
+  await Promise.race([DICE3D_INIT,new Promise((_,rej)=>setTimeout(()=>rej(new Error('init timeout')),6000))]);
+  try{DICE3D.clear()}catch(e){}
+  for(const sp of specs){ await DICE3D.add({type:'d'+sp.max,values:[sp.val],theme:'default',themeColor:'#0e7c86'}); }
+  setTimeout(()=>{try{DICE3D.clear()}catch(e){}},2200);
+  return true;
+ }catch(e){DICE3D_FAIL=true;return false;}
+}
 function spin(container, specs) {
+  roll3D(specs);
   const reels = $$('.reel', container);
   const mo = motionOn();
   return Promise.all(reels.map((r, i) => {
