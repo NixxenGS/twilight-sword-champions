@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eyCo2tm3fXcf1oR6g2kwwdbg2EcZapOQRxPWiot3pig=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XV6MbeUIiHIc6CVQJtouaFnp9Nz3x95FZ76NZGHom2g=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -550,6 +550,8 @@ main{padding:18px 12px 120px}
 .init-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1.5px solid var(--line2);border-radius:12px;background:var(--bg2);flex-wrap:wrap}
 .init-row.turn-now{border-color:var(--teal);background:var(--teal-soft);box-shadow:0 0 0 2px color-mix(in srgb,var(--teal) 35%,transparent)}
 .init-row.out{opacity:.55}
+.init-row.pending{border-style:dashed}
+.init-row .wait-tag{color:var(--bad);font-weight:700}
 .init-row .iname{font-weight:700;flex:1;min-width:90px}
 .init-row input[type=number]{width:58px;padding:6px;border-radius:8px;border:1.5px solid var(--line2);background:var(--panel);text-align:center;font-weight:800}
 .pcard.turn-now,.ecard.turn-now{box-shadow:0 0 0 2px var(--teal)}
@@ -1595,7 +1597,7 @@ function blankChar() {
     bonus: { hearts: 0, stamina: 0, slots: 0, heartStones: 0, staminaStones: 0 },
     armor: { n: 'Clothes', value: 0, type: 'clothing', note: '', hot: 0, cold: 0 },
     equip: [], inv: [], zin: { green: 0, blue: 0, red: 0, silver: 0, gold: 0 }, ingr: [], mounts: [],
-    status: blankStatus(), boon: false, hope: 1, hopePeak: 1, campaignId: null, localSession: 1,
+    status: blankStatus(), boon: false, hope: 1, hopePeak: 1, campaignId: null, localSession: 1, initiativeRoll: null,
     session: { key: '', boonUsed: false, lastHope: false }, used: {}, full: { food: false, potion: false }, shortRest: false, tempSlots: 0, log: [],
   };
 }
@@ -1712,6 +1714,10 @@ function normalize(raw, rep) {
   c.hope = cInt(raw.hope, -99, 999, 1, rep, 'Hope');
   c.hopePeak = Math.max(c.hope, cInt(raw.hopePeak, -99, 999, 1, rep, 'Highest Hope'));
   c.campaignId = typeof raw.campaignId === 'string' && ID_RE.test(raw.campaignId) ? raw.campaignId : null;
+  const ir = isObj(raw.initiativeRoll) ? raw.initiativeRoll : null;
+  c.initiativeRoll = ir && ir.value !== null && ir.value !== undefined && typeof ir.combatKey === 'string' && ir.combatKey
+    ? { value: cInt(ir.value, 1, 12, null), combatKey: cStr(ir.combatKey, 80, '') } : null;
+  if (c.initiativeRoll && (!c.initiativeRoll.value || !c.initiativeRoll.combatKey)) c.initiativeRoll = null;
   c.localSession = cInt(raw.localSession, 1, 99999, 1);
   const se = isObj(raw.session) ? raw.session : {};
   c.session = { key: cStr(se.key, 80, '') || (c.campaignId ? '' : `solo:${c.localSession}`), boonUsed: cBool(se.boonUsed), lastHope: cBool(se.lastHope) };
@@ -1732,7 +1738,7 @@ function normalize(raw, rep) {
 
 /* ---------- campaigns ---------- */
 function blankCampaign(name) {
-  return { id: uid(), v: SCHEMA_VERSION, created: nowISO(), updated: nowISO(), name: name || 'New campaign', hope: 1, hopePeak: 1, session: 1, lastHopeSession: null, firstQuestDone: false, legend: false, scourge: { name: 'The Scourge', despair: 20, start: 20 }, regions: [], developments: [], tracks: [], countdowns: [], notes: '', log: [], gmNotes: {}, enemies: [], patrons: [], kokkoros: [], combat: { round: 0, turnId: null, order: [] } };
+  return { id: uid(), v: SCHEMA_VERSION, created: nowISO(), updated: nowISO(), name: name || 'New campaign', hope: 1, hopePeak: 1, session: 1, lastHopeSession: null, firstQuestDone: false, legend: false, scourge: { name: 'The Scourge', despair: 20, start: 20 }, regions: [], developments: [], tracks: [], countdowns: [], notes: '', log: [], gmNotes: {}, enemies: [], patrons: [], kokkoros: [], combat: { round: 0, turnId: null, key: null, acted: [], order: [] } };
 }
 function normCampaign(raw, rep) {
   rep = rep || mkRep('');
@@ -1764,6 +1770,8 @@ function normCampaign(raw, rep) {
   k.patrons = normNpc(raw.patrons, 'Patrons'); k.kokkoros = normNpc(raw.kokkoros, 'Kokkoros');
   const cb = isObj(raw.combat) ? raw.combat : {}, cbSeen = new Set();
   k.combat = { round: cInt(cb.round, 0, 999, 0), turnId: null,
+    key: typeof cb.key === 'string' && cb.key ? cStr(cb.key, 80, '') || null : null,
+    acted: [...new Set(cArr(cb.acted, null, '', 80).filter(x => typeof x === 'string' && x).map(x => cStr(x, 80, '')))],
     order: cArr(cb.order, null, '', 80).filter(isObj).map(x => ({ id: cStr(x.id, 80, ''), kind: x.kind === 'enemy' ? 'enemy' : 'pc', init: x.init === null || x.init === undefined ? null : cInt(x.init, 1, 12, null) }))
       .filter(x => x.id && !cbSeen.has(x.kind + ':' + x.id) && cbSeen.add(x.kind + ':' + x.id)) };
   if (typeof cb.turnId === 'string' && k.combat.order.some(x => x.id === cb.turnId)) k.combat.turnId = cb.turnId;
@@ -4110,48 +4118,112 @@ function openEnemy(k, id) {
   });
 }
 /* ---------- combat fluency: initiative, turns, targeted enemy actions ---------- */
-function combatOf(k) { if (!k.combat || !Array.isArray(k.combat.order)) k.combat = { round: 0, turnId: null, order: [] }; return k.combat; }
+function combatOf(k) {
+  if (!k.combat || !Array.isArray(k.combat.order)) k.combat = { round: 0, turnId: null, key: null, acted: [], order: [] };
+  if (!Array.isArray(k.combat.acted)) k.combat.acted = [];
+  if (k.combat.key === undefined) k.combat.key = null;
+  return k.combat;
+}
+// Effective initiative: GM-set value on the order entry (manual edit / Roll for
+// missing / legacy) wins; otherwise the Champion's own synced roll for this
+// fight (matched by combat key, so re-rolls ignore stale rolls); else pending.
+function effInit(k, x, pc) {
+  if (x.init !== null && x.init !== undefined) return x.init;
+  const ir = pc && pc.initiativeRoll;
+  return ir && combatOf(k).key && ir.combatKey === combatOf(k).key ? ir.value : null;
+}
 function combatRows(k) {
   const pcs = members(k), ens = k.enemies;
-  return combatOf(k).order.map(x => {
+  const rows = combatOf(k).order.map(x => {
     const pc = x.kind === 'pc' ? pcs.find(c => c.id === x.id) : null;
     const en = x.kind === 'enemy' ? ens.find(e => e.id === x.id) : null;
     if (!pc && !en) return null;
-    return { ...x, pc, en, name: pc ? (pc.name || 'Unnamed') : en.name,
+    const init = effInit(k, x, pc);
+    return { ...x, init, pending: init === null, pc, en, name: pc ? (pc.name || 'Unnamed') : en.name,
       out: pc ? !!pc.status.ko.on : en.hearts <= 0,
       hp: pc ? `${pc.hearts.cur}/${maxH(pc)}` : `${en.hearts}/${en.maxHearts}` };
   }).filter(Boolean);
+  // Sorted view only (no mutation): pending last, lowest first, Champion wins ties.
+  return rows.sort((a, b) => {
+    const ia = a.pending ? 99 : a.init, ib = b.pending ? 99 : b.init;
+    if (ia !== ib) return ia - ib;
+    if (a.kind !== b.kind) return a.kind === 'pc' ? -1 : 1;
+    return String(a.name).localeCompare(String(b.name));
+  });
 }
 function sortCombat(k) {
-  const rows = new Map(combatRows(k).map(r => [r.kind + ':' + r.id, r]));
-  combatOf(k).order.sort((a, b) => {
-    const ia = a.init === null ? 99 : a.init, ib = b.init === null ? 99 : b.init;
-    if (ia !== ib) return ia - ib;
-    if (a.kind !== b.kind) return a.kind === 'pc' ? -1 : 1; // Champion wins ties
-    return String((rows.get(a.kind + ':' + a.id) || {}).name || '').localeCompare(String((rows.get(b.kind + ':' + b.id) || {}).name || ''));
-  });
+  const pos = new Map(combatRows(k).map((r, i) => [r.kind + ':' + r.id, i]));
+  combatOf(k).order.sort((a, b) => (pos.get(a.kind + ':' + a.id) ?? 99) - (pos.get(b.kind + ':' + b.id) ?? 99));
+}
+const eligibleRows = k => combatRows(k).filter(r => !r.out && !r.pending);
+const pendingRows = k => combatRows(k).filter(r => !r.out && r.pending);
+function fixTurn(k) {
+  const cb = combatOf(k);
+  if (eligibleRows(k).some(r => r.id === cb.turnId)) return;
+  // Nobody acts until every Champion has rolled (GM can Force advance).
+  if (pendingRows(k).length) { cb.turnId = null; return; }
+  const f = eligibleRows(k)[0]; cb.turnId = f ? f.id : null;
 }
 function startCombat(k) {
   const cb = combatOf(k);
-  cb.order = members(k).map(c => ({ id: c.id, kind: 'pc', init: rnd(12) }))
+  cb.key = uid(); cb.acted = [];
+  // GM rolls enemies; Champions start pending and roll their own initiative.
+  cb.order = members(k).map(c => ({ id: c.id, kind: 'pc', init: null }))
     .concat(k.enemies.filter(e => e.hearts > 0).map(e => ({ id: e.id, kind: 'enemy', init: rnd(12) })));
-  sortCombat(k); cb.round = 1;
-  const first = combatRows(k).find(r => !r.out) || combatRows(k)[0];
-  cb.turnId = first ? first.id : null;
-  campLog(k, { kind: 'combat', title: 'Combat', text: `Initiative rolled. Round 1${first ? `, ${first.name} first` : ''}` });
-  touchCamp(k); render(); toast(first ? `Round 1 — ${first.name} goes first` : 'Combat started');
+  sortCombat(k); cb.round = 1; cb.turnId = null; fixTurn(k);
+  const waiting = pendingRows(k).map(r => r.name);
+  const cur = combatRows(k).find(r => r.id === cb.turnId);
+  campLog(k, { kind: 'combat', title: 'Combat', text: `Round 1. Enemies rolled initiative${waiting.length ? `; waiting for ${waiting.join(', ')} to roll` : ''}${cur ? `. ${cur.name} first so far` : ''}` });
+  touchCamp(k); render();
+  toast(waiting.length ? `Round 1 — Champions, roll initiative! Waiting: ${waiting.join(', ')}` : 'Round 1 — initiative rolled');
 }
 function syncCombat(k) {
   const cb = combatOf(k), have = new Set(cb.order.map(x => x.kind + ':' + x.id));
+  if (!cb.key) cb.key = uid();
   let added = 0;
-  members(k).forEach(c => { if (!have.has('pc:' + c.id)) { cb.order.push({ id: c.id, kind: 'pc', init: rnd(12) }); added++; } });
+  members(k).forEach(c => { if (!have.has('pc:' + c.id)) { cb.order.push({ id: c.id, kind: 'pc', init: null }); added++; } });
   k.enemies.filter(e => e.hearts > 0).forEach(e => { if (!have.has('enemy:' + e.id)) { cb.order.push({ id: e.id, kind: 'enemy', init: rnd(12) }); added++; } });
   const valid = new Set(combatRows(k).map(r => r.kind + ':' + r.id));
   cb.order = cb.order.filter(x => valid.has(x.kind + ':' + x.id));
-  sortCombat(k);
-  if (!cb.turnId || !cb.order.some(x => x.id === cb.turnId)) { const f = combatRows(k).find(r => !r.out); cb.turnId = f ? f.id : null; }
+  cb.acted = cb.acted.filter(id => cb.order.some(x => x.id === id));
+  sortCombat(k); fixTurn(k);
   if (!cb.round) cb.round = 1;
-  touchCamp(k); render(); toast(added ? `Added ${added} combatant${added > 1 ? 's' : ''}` : 'Initiative is up to date');
+  touchCamp(k); render(); toast(added ? `Added ${added} combatant${added > 1 ? 's' : ''} — Champions roll their own initiative` : 'Initiative is up to date');
+}
+function rollMissing(k) {
+  const cb = combatOf(k), missing = pendingRows(k);
+  if (!missing.length) { toast('No one is waiting to roll'); return; }
+  const rolled = missing.map(r => {
+    const x = cb.order.find(v => v.kind === 'pc' && v.id === r.id);
+    if (x) x.init = rnd(12);
+    return `${r.name} ${x ? x.init : '?'}`;
+  });
+  sortCombat(k); fixTurn(k);
+  campLog(k, { kind: 'combat', title: 'Combat', text: `GM rolled initiative for missing Champions: ${rolled.join(', ')}` });
+  touchCamp(k); render(); toast(`Rolled for missing: ${rolled.join(', ')}`);
+}
+// Player rolls their own Champion's initiative. Stored on the character so it
+// syncs; every device merges it into the order via effInit/combatRows.
+async function rollInit(id) {
+  const k = curCamp(); if (!k) return;
+  const cb = combatOf(k);
+  const c = S.chars.find(x => x.id === id && x.campaignId === k.id);
+  if (!c || c._remote) { toast('You can only roll for your own Champion'); return; }
+  if (!cb.key) { toast('Ask your GM to re-roll initiative to start player rolls'); return; }
+  const row = combatRows(k).find(r => r.kind === 'pc' && r.id === c.id);
+  if (!row) { toast('Your Champion is not in this fight yet — GM: Add missing'); return; }
+  if (!row.pending) { toast(`${c.name || 'Your Champion'} already rolled ${row.init}`); return; }
+  const value = rnd(12);
+  c.initiativeRoll = { value, combatKey: cb.key };
+  const e = addLog(c, { kind: 'roll', title: 'Initiative', text: `Rolled ${value} (D12, lowest first)`, roll: { dice: [value], kept: value, tgt: null, edge: 0, total: value } });
+  if (e) Repo.rolled(c, e);
+  touch(c);
+  if (canEditCamp(k)) { sortCombat(k); fixTurn(k); touchCamp(k); } // GM rolling for own Champion
+  render(); showLastRoll([{ max: 12, val: value }]);
+  toast(`${c.name || 'Champion'} initiative: ${value}`);
+  if (S.settings.dice3d && motionOn() && Dice3D.supported([{ max: 12, val: value }])) {
+    try { await Dice3D.roll([{ max: 12, val: value }]); } catch (err) { /* toast + last-roll chip already show it */ }
+  }
 }
 function tickAllStatus(k) {
   const expired = [];
@@ -4164,36 +4236,61 @@ function tickAllStatus(k) {
   if (expired.length) campLog(k, { kind: 'system', title: 'Status effects', text: expired.join('; ') });
   return expired;
 }
-function nextTurn(k) {
+function nextTurn(k, force) {
   const cb = combatOf(k), rows = combatRows(k);
   if (!rows.length) { toast('Start combat first'); return; }
-  const alive = rows.filter(r => !r.out);
-  if (!alive.length) { toast('Everyone is out of the fight'); return; }
-  let i = rows.findIndex(r => r.id === cb.turnId), wrapped = false, guard = 0;
-  do { i++; if (i >= rows.length) { i = 0; wrapped = true; } guard++; } while (rows[i].out && guard <= rows.length);
-  if (wrapped) { cb.round = (cb.round || 1) + 1; const ex = tickAllStatus(k); campLog(k, { kind: 'combat', title: 'Combat', text: `Round ${cb.round}${ex.length ? '. ' + ex.join('; ') : ''}` }); }
-  cb.turnId = rows[i].id;
-  touchCamp(k); render(); toast(`Round ${cb.round} — ${rows[i].name}'s turn`);
+  const elig = rows.filter(r => !r.out && !r.pending), pending = rows.filter(r => !r.out && r.pending);
+  if (!elig.length) { toast(pending.length ? `Waiting for ${pending.map(r => r.name).join(', ')} to roll initiative` : 'Everyone is out of the fight'); return; }
+  const cur = elig.find(r => r.id === cb.turnId) || null;
+  if (!cur && pending.length && !force) { toast(`Waiting for ${pending.map(r => r.name).join(', ')} to roll — Roll for missing, or Force advance`); render(); return; }
+  if (cur && !cb.acted.includes(cur.id)) cb.acted.push(cur.id);
+  // Anyone eligible who has not acted this round goes next (so a late roll
+  // still gets a turn this round, wherever they land in the order).
+  const cands = elig.filter(r => !cb.acted.includes(r.id));
+  if (cands.length) {
+    const after = cur ? cands.find(r => rows.indexOf(r) > rows.indexOf(cur)) : null;
+    const nxt = after || cands[0];
+    cb.turnId = nxt.id; touchCamp(k); render(); toast(`Round ${cb.round} — ${nxt.name}'s turn`); return;
+  }
+  // Wrapping to a new round: hold while Champions are still pending, unless forced.
+  if (pending.length && !force) {
+    if (cur) cb.acted = cb.acted.filter(id => id !== cur.id); // retry stays possible
+    toast(`Waiting for ${pending.map(r => r.name).join(', ')} to roll — Roll for missing, or Force advance`);
+    render(); return;
+  }
+  cb.round = (cb.round || 1) + 1; cb.acted = [];
+  const ex = tickAllStatus(k);
+  campLog(k, { kind: 'combat', title: 'Combat', text: `Round ${cb.round}${ex.length ? '. ' + ex.join('; ') : ''}` });
+  cb.turnId = elig[0].id;
+  touchCamp(k); render(); toast(`Round ${cb.round} — ${elig[0].name}'s turn`);
 }
 function kCombat(k) {
   const cb = combatOf(k), gm = canEditCamp(k), rows = combatRows(k);
   if (!gm && !rows.length) return '';
   const cur = rows.find(r => r.id === cb.turnId);
+  const pending = rows.filter(r => !r.out && r.pending);
+  const ownPending = pending.filter(r => r.pc && !r.pc._remote);
   return `<section class="panel accent" data-t="party"><h2 class="ph">Combat${cb.round ? ` · Round ${cb.round}` : ''}</h2>
-    ${rows.length ? `<p class="small muted" style="margin-top:0">Initiative D12, lowest first, Champions win ties.${cur ? ` Now: <b>${esc(cur.name)}</b>.` : ''}</p>
-    <ul class="init-list">${rows.map(r => `<li class="init-row ${r.id === cb.turnId ? 'turn-now' : ''} ${r.out ? 'out' : ''}">
-      ${gm ? `<input type="number" min="1" max="12" value="${r.init === null ? '' : r.init}" data-cinit="${r.kind}:${esc(r.id)}" aria-label="Initiative for ${esc(r.name)}">` : `<b>${r.init === null ? '–' : r.init}</b>`}
-      <span class="iname">${esc(r.name)} <span class="tag">${r.kind === 'pc' ? 'Champion' : 'Enemy'}</span>${r.out ? ` <span class="tag" style="color:var(--bad)">${r.pc ? 'K.O.' : 'Defeated'}</span>` : ''}</span>
+    ${rows.length ? `<p class="small muted" style="margin-top:0">Initiative D12, lowest first, Champions win ties. Champions roll their own.${cur ? ` Now: <b>${esc(cur.name)}</b>.` : ''}${pending.length ? ` <span class="wait-tag">Waiting: ${esc(pending.map(r => r.name).join(', '))}</span>` : ''}</p>
+    <ul class="init-list">${rows.map(r => `<li class="init-row ${r.id === cb.turnId ? 'turn-now' : ''} ${r.out ? 'out' : ''} ${r.pending ? 'pending' : ''}">
+      ${gm ? `<input type="number" min="1" max="12" value="${r.pending ? '' : r.init}" placeholder="—" data-cinit="${r.kind}:${esc(r.id)}" aria-label="Initiative for ${esc(r.name)}">` : `<b>${r.pending ? '…' : r.init}</b>`}
+      <span class="iname">${esc(r.name)} <span class="tag">${r.kind === 'pc' ? 'Champion' : 'Enemy'}</span>${r.pending && !r.out ? ' <span class="tag wait-tag">Waiting to roll</span>' : ''}${r.out ? ` <span class="tag" style="color:var(--bad)">${r.pc ? 'K.O.' : 'Defeated'}</span>` : ''}</span>
       <span class="small muted">${IC.heart} ${r.hp}</span>
+      ${r.pending && r.pc && !r.pc._remote ? `<button class="btn sm pri" data-act="roll-init" data-id="${esc(r.id)}">${IC.dice} Roll initiative</button>` : ''}
+      ${r.pending && r.pc && r.pc._remote ? '<span class="small muted">waiting for player</span>' : ''}
       ${gm && r.en && !r.out ? `<button class="btn sm pri" data-act="k-enemyroll" data-id="${esc(r.id)}">${IC.dice} Action</button>` : ''}
       ${gm ? `<button class="ib sm" data-act="k-combat-del" data-kind="${r.kind}" data-id="${esc(r.id)}" aria-label="Remove ${esc(r.name)} from initiative">${IC.x}</button>` : ''}
     </li>`).join('')}</ul>
     ${gm ? `<div class="row" style="flex-wrap:wrap"><button class="btn pri" data-act="k-combat-next">Next turn</button>
+      ${pending.length ? `<button class="btn sm" data-act="k-combat-rollmissing">Roll for missing (${pending.length})</button>
+      <button class="btn sm ghost" data-act="k-combat-force">Force advance</button>` : ''}
       <button class="btn sm" data-act="k-combat-sync">Add missing</button>
       <button class="btn sm ghost" data-act="k-combat-start">Re-roll initiative</button>
-      <button class="btn sm ghost" data-act="k-combat-end">End combat</button></div>` : '<p class="small muted">Your GM runs the turn order; it updates live.</p>'}`
-    : `<div class="empty-state"><p>No fight running. Add enemies, then start combat to roll initiative for the party and enemies together.</p>
-       <div class="row"><button class="btn pri" data-act="k-combat-start">Start combat (roll initiative)</button></div></div>`}
+      <button class="btn sm ghost" data-act="k-combat-end">End combat</button></div>`
+      : ownPending.length ? '<p class="small muted">Tap <b>Roll initiative</b> for your Champion — your roll syncs to the GM live.</p>'
+      : '<p class="small muted">Your GM runs the turn order; it updates live.</p>'}` 
+    : `<div class="empty-state"><p>No fight running. Add enemies, then start combat — enemies roll, and each Champion rolls their own initiative.</p>
+       <div class="row"><button class="btn pri" data-act="k-combat-start">Start combat</button></div></div>`}
   </section>`;
 }
 document.addEventListener('change', e => {
@@ -4201,8 +4298,9 @@ document.addEventListener('change', e => {
   const k = curCamp(); if (!k || !canEditCamp(k)) return;
   const [kind, id] = t.dataset.cinit.split(/:(.+)/).filter(Boolean);
   const x = combatOf(k).order.find(v => v.kind === kind && v.id === id); if (!x) return;
+  // Blank clears the GM override; a Champion's own synced roll (if any) applies again.
   x.init = t.value === '' ? null : clamp(parseInt(t.value) || 1, 1, 12);
-  sortCombat(k); touchCamp(k); render();
+  sortCombat(k); fixTurn(k); touchCamp(k); render();
 });
 function rollEnemyAction(k, e) {
   const die = e.actions.length <= 4 ? 4 : 6;
@@ -4558,8 +4656,11 @@ Object.assign(ACT, {
   'k-combat-start': () => startCombat(curCamp()),
   'k-combat-sync': () => syncCombat(curCamp()),
   'k-combat-next': () => nextTurn(curCamp()),
-  'k-combat-end': () => { const k = curCamp(); k.combat = { round: 0, turnId: null, order: [] }; campLog(k, { kind: 'combat', title: 'Combat', text: 'Combat ended' }); touchCamp(k); render(); },
-  'k-combat-del': t => { const k = curCamp(), cb = combatOf(k); cb.order = cb.order.filter(x => !(x.kind === t.dataset.kind && x.id === t.dataset.id)); if (cb.turnId === t.dataset.id) { const f = combatRows(k).find(r => !r.out); cb.turnId = f ? f.id : null; } touchCamp(k); render(); },
+  'k-combat-force': () => nextTurn(curCamp(), true),
+  'k-combat-rollmissing': () => rollMissing(curCamp()),
+  'roll-init': t => rollInit(t.dataset.id),
+  'k-combat-end': () => { const k = curCamp(); k.combat = { round: 0, turnId: null, key: null, acted: [], order: [] }; campLog(k, { kind: 'combat', title: 'Combat', text: 'Combat ended' }); touchCamp(k); render(); },
+  'k-combat-del': t => { const k = curCamp(), cb = combatOf(k); cb.order = cb.order.filter(x => !(x.kind === t.dataset.kind && x.id === t.dataset.id)); cb.acted = cb.acted.filter(id => id !== t.dataset.id); if (cb.turnId === t.dataset.id) { cb.turnId = null; fixTurn(k); } touchCamp(k); render(); },
   'party-hp': t => { const c = S.chars.find(x => x.id === t.dataset.id); if (!c) return; const d = +t.dataset.d; c.hearts.cur = clamp(c.hearts.cur + d, -99, maxH(c)); if (c.hearts.cur <= 0 && !c.status.wound.on) c.status.wound = { on: true, rounds: 0 }; touch(c); render(); },
 });
 // text fields on the campaign page
@@ -5974,7 +6075,10 @@ function mergeCamp(row) {
 function mergeChar(row, me) {
   const rep = mkRep(''); const c = normalize(row.data, rep); if (rep.fatal) return;
   c.id = row.id;
-  if (row.owner_id !== me) { c._remote = true; if (row.campaign_id !== undefined) c.campaignId = row.campaign_id; partyChars.set(c.id, c); return; } // party members' Champions stay read-only
+  if (row.owner_id !== me) { c._remote = true; if (row.campaign_id !== undefined) c.campaignId = row.campaign_id; partyChars.set(c.id, c);
+    const k = S.campaigns.find(x => x.id === c.campaignId);
+    if (k && canEditCamp(k) && combatOf(k).order.length && !combatOf(k).turnId && !pendingRows(k).length) { fixTurn(k); if (combatOf(k).turnId) touchCamp(k); }
+    return; } // party members' Champions stay read-only
   if (row.updated_at) c.updated = row.updated_at;
   const i = S.chars.findIndex(x => x.id === c.id);
   if (i < 0) { S.chars.push(c); baseline(c); }
