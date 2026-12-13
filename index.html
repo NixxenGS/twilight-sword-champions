@@ -6,11 +6,12 @@
 <meta name="theme-color" content="#f6eedc">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Champions">
+<meta name="apple-mobile-web-app-title" content="Twilight">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YusGjA+mvv5s4yPyCS3/Bz3sDB9b2GMM5F9IUrhcrFY=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-K9j+22vCPWrqw7TorcI929XtXkcOQiOnURObrXNfVJs=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; manifest-src 'self'; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -1531,9 +1532,20 @@ function toast(msg, opts = {}) {
     b.addEventListener('click', () => { el.remove(); undo(); });
     el.appendChild(b);
   }
+  if (opts.action) {
+    const b = document.createElement('button'); b.className = 'toast-undo'; b.textContent = opts.action.label;
+    b.addEventListener('click', () => { el.remove(); opts.action.fn(); });
+    el.appendChild(b);
+  }
+  if (opts.sticky) {
+    const b = document.createElement('button'); b.className = 'toast-undo'; b.textContent = 'Later';
+    b.setAttribute('aria-label', 'Dismiss');
+    b.addEventListener('click', () => el.remove());
+    el.appendChild(b);
+  }
   t.appendChild(el);
   while (t.children.length > 2) t.firstElementChild.remove();
-  setTimeout(() => el.remove(), opts.undo ? 5000 : 2200);
+  if (!opts.sticky) setTimeout(() => el.remove(), opts.undo ? 5000 : 2200);
 }
 function stepperHTML(r, val, extra = '') { return `<span class="stepper" ${extra}><button type="button" data-r="${r}" data-d="-1" aria-label="Decrease">−</button><b>${val}</b><button type="button" data-r="${r}" data-d="1" aria-label="Increase">+</button></span>`; }
 function download(name, obj) {
@@ -1553,7 +1565,7 @@ const bundle = (list, camps) => ({ app: 'twilight-sword-champions', version: SCH
    ============================================================ */
 const SCHEMA_VERSION = 2;
 const APP_VERSION = 'v2026.12.12';
-const APP_BUILD = 'quick-wins+gm-notes';
+const APP_BUILD = 'pwa';
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const LIM = { name: 80, short: 120, text: 400, long: 20000, list: 200, log: 150 };
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -5583,7 +5595,8 @@ function openSettings() {
       <p class="small" style="margin-top:0">Everything is saved in this browser on this device and works offline. Export a JSON file to back up or move to another device, then import it there.</p>
       <div class="dlg-f"><button class="btn" data-r="exp" ${S.chars.length || S.campaigns.length ? '' : 'disabled'}>${IC.down} Export all</button><button class="btn" data-r="imp">${IC.up} Import</button></div>
       ${S.quarantine.length ? `<p class="small">${plural(S.quarantine.length, 'saved entry', 'saved entries')} couldn't be read and ${S.quarantine.length === 1 ? 'is' : 'are'} set aside.</p><div class="dlg-f"><button class="btn ghost" data-r="q">Review set-aside data</button></div>` : ''}
-      <p class="small muted" style="text-align:center;margin:14px 0 0">Twilight Sword Champions ${APP_VERSION} · build ${APP_BUILD}<br>Not seeing a new feature? Hard-refresh (Ctrl+Shift+R) — your data stays.</p>`;
+      ${PWA.installPrompt ? '<div class="dlg-f"><button class="btn pri" data-r="install">Install app</button></div>' : PWA.standalone ? '<p class="small muted" style="text-align:center;margin:14px 0 0">Installed as an app on this device.</p>' : ''}
+      <p class="small muted" style="text-align:center;margin:14px 0 0">Twilight Sword Champions ${APP_VERSION} · build ${APP_BUILD}<br>Updates apply automatically; you'll be prompted to reload when one is ready. Your data stays.</p>`;
   }
   draw();
   onR(d, 'theme', t => { S.settings.theme = t.dataset.v; save(); applyTheme(); render(); draw(); });
@@ -5591,6 +5604,7 @@ function openSettings() {
   onR(d, 'motion', t => { S.settings.motion = t.checked; save(); });
   onR(d, 'dice3d', t => { S.settings.dice3d = t.checked; save(); });
   onR(d, 'rule', t => { S.settings[t.dataset.k] = t.dataset.v; S.settings = normSettings(S.settings); save(); render(); draw(); });
+  onR(d, 'install', async () => { if (await PWA.promptInstall()) { closeDialog(true); toast('Installing…'); } });
   onR(d, 'exp', () => openExport(S.chars, 'twilight-sword', S.campaigns));
   onR(d, 'imp', () => openImport());
   onR(d, 'q', () => openRecovery(true));
@@ -6223,7 +6237,46 @@ document.addEventListener('keydown', e => {
   const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   e.preventDefault(); undo();
 });
+/* ---------- PWA: service worker, update prompt, install ---------- */
+const PWA = {
+  installPrompt: null,
+  standalone: typeof matchMedia !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true),
+  waiting: null, reloading: false, lastCheck: 0,
+  async promptInstall() {
+    if (!this.installPrompt) return false;
+    const p = this.installPrompt; this.installPrompt = null;
+    try { p.prompt(); const r = await p.userChoice; return r && r.outcome === 'accepted'; }
+    catch (e) { return false; }
+  },
+  showUpdate() {
+    if (document.querySelector('[data-pwa-update]')) return;
+    toast('New version available', { sticky: true, action: { label: 'Reload', fn: () => {
+      if (this.waiting) this.waiting.postMessage({ type: 'SKIP_WAITING' });
+      else location.reload();
+    } } });
+    const el = $('#toast').lastElementChild; if (el) el.dataset.pwaUpdate = '1';
+  },
+  init() {
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.installPrompt = e; });
+    addEventListener('appinstalled', () => { this.installPrompt = null; this.standalone = true; toast('Twilight installed'); });
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return; // file:// etc: no SW
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (this.reloading) return; this.reloading = true; location.reload();
+    });
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      const track = w => { if (!w) return; w.addEventListener('statechange', () => {
+        if (w.state === 'installed' && navigator.serviceWorker.controller) { this.waiting = w; this.showUpdate(); }
+      }); };
+      if (reg.waiting && navigator.serviceWorker.controller) { this.waiting = reg.waiting; this.showUpdate(); }
+      reg.addEventListener('updatefound', () => track(reg.installing));
+      const check = () => { const now = Date.now(); if (now - this.lastCheck < 60000) return; this.lastCheck = now; reg.update().catch(() => {}); };
+      setInterval(check, 3600000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    }).catch(() => { /* offline-first is best-effort; app works without SW */ });
+  }
+};
 Online.boot();
+PWA.init();
 
 </script>
 </body>
