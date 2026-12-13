@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aAC8zgsNFxyGuK2bGitx78votzKcepmMaZfqUwu+HA8=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5w0bUqgCiSHqH8yKghonOwXNC06pvoFygJePs6EyTzI=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -3766,7 +3766,7 @@ function campBar(k) {
   return `<button class="ib" data-act="home" aria-label="Back to Champions">${IC.back}</button>
     <div class="title"><b>${esc(k.name)}</b><span>Campaign, session ${k.session}${syncUserId ? (canEditCamp(k) ? ', GM' : ', player') : ''}</span></div>
     <button class="ib" id="undoBtn" data-act="undo" aria-label="Undo" title="Undo (Ctrl+Z)" ${UNDO.length ? '' : 'hidden'}>${IC.undo}</button>
-    <button class="ib" data-act="camp-menu" aria-label="Campaign options" title="Campaign options">${IC.dots}</button>`;
+    <button class="ib" data-act="rules" aria-label="Quick rules reference" title="Quick rules (?)">?</button><button class="ib" data-act="camp-menu" aria-label="Campaign options" title="Campaign options">${IC.dots}</button>`;
 }
 function campHTML(k) {
   const ro = !canEditCamp(k);
@@ -4406,6 +4406,9 @@ const RULES_REF = [
   ['Countdowns', 'Long tasks get a countdown die. At session end roll it: 3 or lower finishes by next session; otherwise the die shrinks a step.'],
   ['Success at a Cost', 'When a roll barely works, the GM may offer success with a price: a status effect, lost gear, noise, or time.'],
   ['Zin', '100 Green = 10 Blue = 1 Red. Silver Zin is worth 5 Red, Golden Zin 10 Red. Selling usually returns 25% of value.'],
+  ['Fishing', 'At any body of water with a fishing rod: Agility roll to catch 1D6 fish, D20 per fish on the Fish table.'],
+  ['Watch (camp)', 'Camp action: if Monsters approach, Perception roll with Advantage to spot them before they attack. Forgoing Rest to stand guard grants camp Safety.'],
+  ['Stamina', 'Spend before a roll for Advantage, to activate a feat, or cast an expended spell. Stamina does not reroll; Boon turns a failure into a critical success.'],
   ['Keyboard shortcuts', '? rules · H home · N new Champion (roster) · R rest (sheet) · D dice tray (sheet) · 1–5 sheet tabs · 1–4 campaign tabs · Ctrl+Z undo. Shortcuts pause while typing.'],
 ];
 function openRules() {
