@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cfxjIjN1rmRL1t4IR9LilMvsX6EZzRWwjGT6IksxtFo=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Qyr2SbAk6ZOoJJ1C6IYMInrqAHFKdDLwU4g1PKyYLTI=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -489,6 +489,9 @@ button.abil:hover .av{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-s
 .portrait.sm{width:34px;height:34px;border-radius:8px;display:inline-block;vertical-align:middle;margin-right:6px}
 .ccard .portrait{float:right;margin:0 0 6px 10px}
 .rules-list dt{font-weight:700;margin-top:10px}.rules-list dd{margin:2px 0 0}
+
+#dice3d{position:fixed;inset:0;z-index:70;pointer-events:none}
+#dice3d canvas{width:100%!important;height:100%!important;display:block}
 </style>
 </head>
 <body>
@@ -1201,7 +1204,7 @@ function reelsHTML(specs, small) {
 }
 
 
-function spin(container, specs) {
+function spinReels(container, specs) {
   const reels = $$('.reel', container);
   const mo = motionOn();
   return Promise.all(reels.map((r, i) => {
@@ -1220,6 +1223,81 @@ function spin(container, specs) {
     strip.style.transform = `translateY(${-(N - 1) * h}px)`;
     return new Promise(res => setTimeout(res, dur + 40));
   }));
+}
+
+
+/* ---------- 3D physics dice (preview) ----------
+   Engine: @3d-dice/dice-box-threejs (Three.js + Cannon), chosen over the
+   Babylon dice-box because it supports predetermined outcomes ("2d12@5,11"),
+   so every existing roll flow keeps its values/logic and only the
+   presentation changes. No wasm, no worker, no theme assets (sounds and
+   textures off); the module is lazy-loaded from jsDelivr on first roll.
+   Any failure/timeout falls back to the slot reels; a roll never blocks. */
+const Dice3D = {
+  box: null, loading: null, failed: false, busy: false,
+  supported: specs => Array.isArray(specs) && specs.length >= 1 && specs.length <= 8 &&
+    specs.every(x => [2, 3, 4, 6, 8, 10, 12, 20].includes(x.max) && x.val >= 1 && x.val <= x.max),
+  notation(specs) {
+    const groups = [];
+    for (const x of specs) {
+      const g = groups.find(g => g.max === x.max);
+      if (g) g.n++; else groups.push({ max: x.max, n: 1 });
+    }
+    // Parser: dice sets first, then one @list of forced values. Values must
+    // be ordered to match the grouped dice order, not the original order.
+    const vals = [];
+    for (const g of groups) specs.filter(x => x.max === g.max).forEach(x => vals.push(x.val));
+    return groups.map(g => `${g.n}d${g.max}`).join('+') + '@' + vals.join(',');
+  },
+  async load() {
+    if (this.box) return this.box;
+    if (this.failed) throw new Error('3d dice unavailable');
+    if (!this.loading) this.loading = (async () => {
+      if (!window.WebGLRenderingContext) throw new Error('no webgl');
+      let host = document.getElementById('dice3d');
+      if (!host) { host = document.createElement('div'); host.id = 'dice3d'; host.setAttribute('aria-hidden', 'true'); document.body.appendChild(host); }
+      const mod = await import('https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/dist/dice-box-threejs.es.js');
+      const box = new mod.default('#dice3d', {
+        assetPath: 'https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/',
+        sounds: false, theme_texture: '', theme_material: 'plastic',
+        theme_colorset: 'white', baseScale: 90, strength: 1.2, shadows: true
+      });
+      await box.initialize();
+      this.box = box;
+      return box;
+    })().catch(e => { this.failed = true; this.loading = null; throw e; });
+    return this.loading;
+  },
+  async roll(specs) {
+    if (this.busy) throw new Error('3d dice busy');
+    this.busy = true;
+    try {
+      const box = await Promise.race([
+        this.load(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('3d dice load timeout')), 6000))
+      ]);
+      const host = document.getElementById('dice3d');
+      if (host) host.style.display = 'block';
+      await Promise.race([
+        box.roll(this.notation(specs)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('3d dice roll timeout')), 7000))
+      ]);
+      // Let settled dice linger briefly, then clear for the next roll.
+      setTimeout(() => { try { box.clearDice?.(); } catch (e) { /* noop */ } if (host) host.style.display = 'none'; }, 900);
+    } finally { this.busy = false; }
+  }
+};
+async function spin(container, specs) {
+  if (S.settings.dice3d && motionOn() && Dice3D.supported(specs)) {
+    try {
+      await Dice3D.roll(specs);
+      // Show final values in the reels instantly (kept/drop styling etc. still applies).
+      const reels = $$('.reel', container);
+      reels.forEach((r, i) => { if (specs[i]) r.firstElementChild.innerHTML = `<span>${specs[i].val}</span>`; });
+      return;
+    } catch (e) { /* fall through to reels */ }
+  }
+  return spinReels(container, specs);
 }
 
 /* ---------- Dialogs & toast ---------- */
@@ -1444,6 +1522,7 @@ function normalize(raw, rep) {
   c.id = cId(raw.id, rep, 'Champion id');
   c.created = cTs(raw.created); c.updated = cTs(raw.updated);
   c.name = cStr(raw.name, LIM.name, '', rep, 'Name');
+  c.playerName = cStr(raw.playerName, 40, '', rep, 'Player name');
   c.portrait = typeof raw.portrait === 'string' && raw.portrait.length <= 90000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(raw.portrait) ? raw.portrait : '';
   c.kin = cEnum(raw.kin, Object.keys(KINS), 'huma', rep, 'Kin');
   c.way = cEnum(raw.way, Object.keys(WAYS), 'blade', rep, 'Way');
@@ -1551,7 +1630,7 @@ function normSettings(s) {
   const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d);
   return {
     theme: cEnum(s.theme, ['light', 'dark', 'auto'], 'auto'),
-    durability: cBool(s.durability), motion: s.motion === undefined ? true : cBool(s.motion),
+    durability: cBool(s.durability), motion: s.motion === undefined ? true : cBool(s.motion), dice3d: s.dice3d === undefined ? true : cBool(s.dice3d),
     advMode: cEnum(s.advMode, ['cancel', 'net'], 'cancel'),
     armorCast: cEnum(s.armorCast, ['warn', 'block'], 'warn'),
     koHeal: cEnum(s.koHeal, ['ask', 'never'], 'ask'),
@@ -1783,6 +1862,7 @@ function pBio(c) {
     const opt = (o, v) => Object.entries(o).map(([key, x]) => `<option value="${key}" ${key === v ? 'selected' : ''}>${esc(x.n)}</option>`).join('');
     return `<section class="panel" id="p-bio" data-t="champ"><h2 class="ph">Champion<small>Editing</small></h2>
       <label class="f"><span>Name</span><input class="in" data-bind="name" data-live="name" value="${esc(c.name)}" autocomplete="off"></label>
+      <label class="f"><span>Player name (shown to the party)</span><input class="in" data-bind="playerName" value="${esc(c.playerName || '')}" placeholder="Your name" autocomplete="off" maxlength="40"></label>
       <div class="row" style="align-items:flex-start">
         <label class="f grow"><span>Kin</span><select class="in" data-bind="kin" data-rr="1">${opt(KINS, c.kin)}</select></label>
         <label class="f grow"><span>Origin</span><select class="in" data-bind="origin" data-rr="1">${opt(ORIGINS, c.origin)}</select></label>
@@ -2974,6 +3054,8 @@ const MISHAPS = [
 const invHas = (c, re) => c.inv.find(i => re.test(i.n) && i.qty > 0);
 
 const campLogC = (c, h) => addLog(c, h, 'camp');
+const zinStr = z => ['green','blue','red','silver','gold'].filter(k=>z[k]).map(k=>`${z[k]} ${k}`).join(', ') || '0 Zin';
+const logZin = (c, text) => addLog(c, { kind: 'zin', title: 'Zin', text: `${text}. Balance: ${zinStr(c.zin)} (${zinTotal(c.zin)} green)` });
 /* ---------- Camp panel ---------- */
 function ingRow(i) {
   return `<div class="inv-row" style="cursor:default"><span class="nm"><b>${esc(i.n)}</b>${i.qty !== 1 ? ` <span class="muted">×${i.qty}</span>` : ''}<small>${esc(i.info)}</small></span><span class="stepper"><button data-act="ingr-step" data-id="${i.uid}" data-d="-1" aria-label="One less ${esc(i.n)}">−</button><b>${i.qty}</b><button data-act="ingr-step" data-id="${i.uid}" data-d="1" aria-label="One more ${esc(i.n)}">+</button></span></div>`;
@@ -3370,7 +3452,7 @@ function openTrade() {
       else if (findWeapon(pick.n) || findArmor(pick.n)) for (let i = 0; i < qty; i++) c.inv.push(invFromName(pick.n));
       else c.inv.push(invFromName(pick.n, qty));
     }
-    campLogC(c, `<b>Bought</b> ${qty} × ${esc(pick.n)} for ${price} Zin`); touch(c); render();
+    logZin(c, `Bought ${qty} × ${pick.n} for ${price} Zin`); touch(c); render();
     toast(`Bought ${qty} × ${pick.n}`); pick = null; draw();
   });
   onR(d, 'svc', async t => {
@@ -3386,7 +3468,7 @@ function openTrade() {
       if (!pickK) { openTrade(); return; }
       if (!payZin(c.zin, price)) { toast('Not enough Zin'); return; }
       if (pickK === 'h') c.hearts.cur = Math.max(c.hearts.cur, maxH(c)); else c.status.ko = { on: false, rounds: 0 };
-      campLogC(c, { title: 'Healer', text: pickK === 'h' ? `Hearts restored for ${price} Zin` : `K.O. removed for ${price} Zin`, tone: 'ok' });
+      logZin(c, pickK === 'h' ? `Healer: Hearts restored for ${price} Zin` : `Healer: K.O. removed for ${price} Zin`);
       touch(c); render(); toast(pickK === 'h' ? 'Hearts restored' : 'K.O. removed'); return;
     }
     if (!payZin(c.zin, price)) { toast('Not enough Zin'); return; }
@@ -3396,10 +3478,10 @@ function openTrade() {
         if (m) { m.cart = true; toast(`${m.n} now pulls a cart: +10 slots`); }
         else { c.inv.push(normInv({ n: 'Cart', slots: 0, qty: 1, note: 'Hitch it to a mount for +10 slots.' })); toast('Cart bought. Hitch it to a mount from your Inventory.'); }
       } else { c.mounts.push(normMount({ id: uid(), n: x.n, kind: x.kind, slots: x.slots })); toast(`${x.n} bought`); }
-      campLogC(c, { title: 'Bought', text: `${x.n} for ${price} Zin` }); touch(c); render(); draw(); return;
+      logZin(c, `Bought ${x.n} for ${price} Zin`); touch(c); render(); draw(); return;
     }
     if (x.fx === 'bath') { STATUS.filter(v => v.k !== 'ko').forEach(v => (c.status[v.k] = { on: false, rounds: 0 })); toast('All status effects removed'); }
-    campLogC(c, { title: x.n, text: `Paid ${price} Zin` }); touch(c); render(); draw();
+    logZin(c, `${x.n}: paid ${price} Zin`); touch(c); render(); draw();
     if (x.fx === 'rest') { closeDialog(true); openRest(); }
   });
   onR(d, 'sell', t => {
@@ -3411,7 +3493,7 @@ function openTrade() {
     it.qty -= 1;
     if (ing) c.ingr = c.ingr.filter(i => i.qty > 0); else c.inv = c.inv.filter(i => i.qty > 0);
     c.zin.green += get;
-    campLogC(c, `<b>Sold</b> ${esc(it.n)} for ${get} Zin`); touch(c); render(); draw();
+    logZin(c, `Sold ${it.n} for ${get} Zin`); touch(c); render(); draw();
     toast(`Sold ${it.n} for ${get}`);
   });
 }
@@ -3555,7 +3637,7 @@ function kParty(k) {
     </div>
     <div class="sub">Champions</div>
     ${m.length ? `<ul class="mlist">${m.map(c => `<li>${c.portrait ? `<img class="portrait sm" src="${c.portrait}" alt="">` : ''}${c._remote ? `<b>${esc(c.name || 'Unnamed')}</b> <span class="tag">Player</span>` : `<button class="linkish" data-act="open" data-id="${esc(c.id)}">${esc(c.name || 'Unnamed')}</button>`}
-      <span class="small muted">${esc(kinOf(c).n)}, ${esc(wayTitle(c))}</span>
+      <span class="small muted">${c.playerName ? `played by <b>${esc(c.playerName)}</b> · ` : ''}${esc(kinOf(c).n)}, ${esc(wayTitle(c))}</span>
       <span class="mtags"><span style="color:var(--heart)">${IC.heart} ${c.hearts.cur}/${maxH(c)}</span>${c.boon ? `<span class="tag">${sess(c).boonUsed ? 'Boon (used one)' : 'Boon'}</span>` : ''}${advAvail(c) > 0 ? '<span class="tag">Advancement</span>' : ''}${c.status.ko.on ? '<span class="tag" style="color:var(--bad)">K.O.</span>' : ''}</span>
       ${canEditCamp(k) ? `<button class="btn sm ghost" data-act="k-gmnote" data-id="${esc(c.id)}">${k.gmNotes[c.id] ? 'GM note' : '+ GM note'}</button>` : ''}
       ${canEditCamp(k) && k.gmNotes[c.id] ? `<span class="small muted">GM: ${esc(k.gmNotes[c.id])}</span>` : ''}
@@ -4978,6 +5060,7 @@ function openSettings() {
   function draw() {
     const s = S.settings;
     $('.sb', d).innerHTML = `<div class="ctl"><span id="thL">Theme</span><div class="seg" role="group" aria-labelledby="thL" style="flex-wrap:wrap">${[['light', 'Parchment'], ['dark', 'Twilight'], ['auto', 'Match device']].map(([k, l]) => `<button data-r="theme" data-v="${k}" class="${s.theme === k ? 'on' : ''}" aria-pressed="${s.theme === k}">${l}</button>`).join('')}</div></div>
+      <label class="check"><input type="checkbox" data-r="dice3d" ${s.dice3d ? 'checked' : ''}><span><b>3D physics dice</b><br><span class="small muted">Real thrown dice across the screen (loads a dice engine from a CDN the first time you roll). Falls back to the slot reels if it can't load.</span></span></label>
       <label class="check"><input type="checkbox" data-r="motion" ${s.motion ? 'checked' : ''}><span><b>Dice animation</b><br><span class="small muted">Slot-reel spin when you roll. Turned off automatically if your device asks for reduced motion.</span></span></label>
       <div class="sub">GM rulings</div>
       <p class="small muted" style="margin-top:0">Where the book leaves room, pick how your table plays.</p>
@@ -4992,6 +5075,7 @@ function openSettings() {
   onR(d, 'theme', t => { S.settings.theme = t.dataset.v; save(); applyTheme(); render(); draw(); });
   onR(d, 'dur', t => { S.settings.durability = t.checked; save(); render(); });
   onR(d, 'motion', t => { S.settings.motion = t.checked; save(); });
+  onR(d, 'dice3d', t => { S.settings.dice3d = t.checked; save(); });
   onR(d, 'rule', t => { S.settings[t.dataset.k] = t.dataset.v; S.settings = normSettings(S.settings); save(); render(); draw(); });
   onR(d, 'exp', () => openExport(S.chars, 'twilight-sword', S.campaigns));
   onR(d, 'imp', () => openImport());
@@ -5335,7 +5419,14 @@ document.addEventListener('input', e => {
   if (t.dataset.bind !== undefined && t.tagName !== 'SELECT') bindInput(t);
   if (t.dataset.wz !== undefined && t.tagName !== 'SELECT' && t.type !== 'checkbox') wzInput(t, false);
 });
+document.addEventListener('focusin', e => { const t = e.target; if (t.dataset && t.dataset.bind && t.dataset.bind.startsWith('zin.')) t.dataset.prev = t.value; });
 document.addEventListener('change', e => {
+  const zt = e.target;
+  if (zt.dataset && zt.dataset.bind && zt.dataset.bind.startsWith('zin.') && zt.dataset.prev !== undefined) {
+    const c = cur(), den = zt.dataset.bind.slice(4), from = parseInt(zt.dataset.prev) || 0, to = Math.max(0, parseInt(zt.value) || 0);
+    delete zt.dataset.prev;
+    if (c && to !== from) { logZin(c, `${to > from ? '+' : ''}${to - from} ${den} Zin (manual)`); touch(c); }
+  }
   const t = e.target;
   if (t.dataset.bind !== undefined && t.tagName === 'SELECT') { bindInput(t); render(); }
   else if (t.dataset.bind !== undefined && t.type === 'number') { t.value = String(Math.max(0, parseInt(t.value) || 0)); }
