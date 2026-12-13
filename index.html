@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ACpgXyQqwvpMWRZO8WmOUvGVvahqAoSwHi5+CqisDx0=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kohngGs8lLpGDbYSTXcZj8qxxOvVew/IwPrMUF+t8ck=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -1048,6 +1048,8 @@ function resolveD12(dice, edge, target, critOn = 1) {
 }
 
 /* ---------- party values: shared Hope and sessions ---------- */
+let syncUserId = null; const syncRoles = new Map();
+const canEditCamp = k => !!k && (!syncUserId || syncRoles.get(k.id) !== 'player');
 const campOf = c => (c && c.campaignId ? S.campaigns.find(k => k.id === c.campaignId) || null : null);
 const hopeOf = c => { const k = campOf(c); return k ? k.hope : c.hope; };
 const peakOf = c => { const k = campOf(c); return k ? k.hopePeak : c.hopePeak; };
@@ -1057,7 +1059,7 @@ const boonReady = c => !!c.boon && !sess(c).boonUsed;
 function lastHopeUsed(c) { const k = campOf(c); return k ? k.lastHopeSession === k.session : sess(c).lastHope; }
 function changeHope(c, d) {
   const k = campOf(c);
-  if (k) { k.hope += d; k.hopePeak = Math.max(k.hopePeak, k.hope); touchCamp(k); return k.hope; }
+  if (k) { if (!canEditCamp(k)) return k.hope; k.hope += d; k.hopePeak = Math.max(k.hopePeak, k.hope); touchCamp(k); return k.hope; }
   c.hope += d; c.hopePeak = Math.max(c.hopePeak, c.hope); return c.hope;
 }
 
@@ -1581,6 +1583,11 @@ function render() {
     .map(([k, i, l]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}" aria-pressed="${ui.tab === k}">${i}<span>${l}</span></button>`).join('');
   else if (ui.view === 'camp') tabs.innerHTML = [['party', IC.star, 'Party'], ['lands', IC.flag, 'Lands'], ['gm', IC.dice, 'GM tools'], ['log', IC.scroll, 'Log']]
     .map(([k, i, l]) => `<button class="${ui.ctab === k ? 'on' : ''}" data-act="ctab" data-t="${k}" aria-pressed="${ui.ctab === k}">${i}<span>${l}</span></button>`).join('');
+  if (ui.view === 'camp' && !canEditCamp(curCamp())) {
+    $$('#app [data-act^="k-"]').forEach(b => { b.disabled = true; b.title = 'GM only'; });
+    $$('#app [data-kbind]').forEach(i => { i.readOnly = true; i.title = 'GM only'; });
+  }
+  if (ui.view === 'sheet') { const c = cur(), k = c && campOf(c); if (k && !canEditCamp(k)) $$('#app [data-act="hope"], #app [data-act="peak"]').forEach(b => { b.disabled = true; b.title = 'Party Hope is GM-only (Last Hope still works)'; }); }
   undoBtn();
 }
 function go(view, id) {
@@ -3393,12 +3400,13 @@ function campListHTML() {
 /* ---------- campaign view ---------- */
 function campBar(k) {
   return `<button class="ib" data-act="home" aria-label="Back to Champions">${IC.back}</button>
-    <div class="title"><b>${esc(k.name)}</b><span>Campaign, session ${k.session}</span></div>
+    <div class="title"><b>${esc(k.name)}</b><span>Campaign, session ${k.session}${syncUserId ? (canEditCamp(k) ? ', GM' : ', player') : ''}</span></div>
     <button class="ib" id="undoBtn" data-act="undo" aria-label="Undo" title="Undo (Ctrl+Z)" ${UNDO.length ? '' : 'hidden'}>${IC.undo}</button>
     <button class="ib" data-act="camp-menu" aria-label="Campaign options" title="Campaign options">${IC.dots}</button>`;
 }
 function campHTML(k) {
-  return `<div class="sheet camp" data-tab="${ui.ctab}">
+  const ro = !canEditCamp(k);
+  return `${ro ? '<div class="alert" role="status">Player view: campaign info is GM-only. Changes from your GM appear here live.</div>' : ''}<div class="sheet camp" data-tab="${ui.ctab}">
     <div class="col">${kParty(k)}${kTracks(k)}</div>
     <div class="col">${kLands(k)}${kDevs(k)}</div>
     <div class="col">${kCountdowns(k)}${kNotes(k)}</div></div>`;
@@ -3647,7 +3655,7 @@ function openLink(k) {
 function linkChar(c, k) {
   c.campaignId = k ? k.id : null; sess(c);
   addLog(c, { kind: 'system', title: k ? 'Joined campaign' : 'Left campaign', text: k ? k.name : '' });
-  if (k) { campLog(k, { kind: 'system', title: 'Champion joined', text: c.name || 'Unnamed' }); touchCamp(k); }
+  if (k && canEditCamp(k)) { campLog(k, { kind: 'system', title: 'Champion joined', text: c.name || 'Unnamed' }); touchCamp(k); }
   touch(c);
 }
 function openJoinCamp(c) {
@@ -3697,20 +3705,20 @@ async function newCampaign() {
   S.campaigns.unshift(k); baseline(k); campLog(k, { kind: 'system', title: 'Campaign created', text: '' }); touchCamp(k);
   ui.ctab = 'party'; go('camp', k.id);
 }
-async function newSession(k) {
+async function newSession(k) { if (!canEditCamp(k)) { toast('Only the GM can start a session'); return; }
   if (!(await confirmDlg({ title: `Start session ${k.session + 1}?`, text: 'Every Champion in the campaign can use a Boon again, and Last Hope is available to the party. If you run countdowns, roll them first at the end of this session.', ok: 'Start session' }))) return;
   k.session += 1; campLog(k, { kind: 'system', title: `Session ${k.session}`, text: 'New session' });
   members(k).forEach(c => { sess(c); addLog(c, { kind: 'system', title: `Session ${k.session}`, text: k.name }); touch(c); });
   touchCamp(k); render(); toast(`Session ${k.session} started`);
 }
-async function deleteCampaign(k) {
+async function deleteCampaign(k) { if (!canEditCamp(k)) { toast('Only the GM can delete this campaign'); return; }
   if (!(await confirmDlg({ title: `Delete ${k.name}?`, text: 'Its Champions stay on this device and keep the current Hope as their own. You can undo this.', ok: 'Delete', danger: true }))) return;
   pushDeleted('camp', k);
   members(k).forEach(c => { c.hope = k.hope; c.hopePeak = Math.max(c.hopePeak, k.hopePeak); c.campaignId = null; sess(c); touch(c); });
   S.campaigns = S.campaigns.filter(x => x.id !== k.id); Repo.removed('camp', k.id);
   saveNow(); go('roster'); toast('Campaign deleted');
 }
-async function openInvite(k) {
+async function openInvite(k) { if (!canEditCamp(k)) { toast('Only the GM can invite players'); return; }
   if (!Online.user) { openOnline(); toast('Sign in to sync first — invites need your account'); return; }
   await Sync.flush();
   try {
@@ -3724,12 +3732,14 @@ async function openInvite(k) {
 }
 function openCampMenu() {
   const k = curCamp(); if (!k) return;
+  const gm = canEditCamp(k);
   menuDlg(k.name, [
-    { l: 'Rename', i: IC.edit, fn: async () => { const n = await promptDlg({ title: 'Rename campaign', label: 'Campaign name', value: k.name, ok: 'Rename' }); if (n === null || !n.trim()) return; k.name = n.trim().slice(0, 80); touchCamp(k); render(); } },
+    ...(gm ? [{ l: 'Rename', i: IC.edit, fn: async () => { const n = await promptDlg({ title: 'Rename campaign', label: 'Campaign name', value: k.name, ok: 'Rename' }); if (n === null || !n.trim()) return; k.name = n.trim().slice(0, 80); touchCamp(k); render(); } },
     { l: 'Invite players', s: 'Show the invite code players enter to join', i: IC.flag, fn: () => openInvite(k) },
     { l: 'Export campaign', s: 'JSON file with the campaign and its Champions', i: IC.down, fn: () => openExport(members(k), slug(k.name), [k]) },
     { l: 'Settings', s: 'Theme, GM rulings, dice animation', i: IC.gear, fn: openSettings },
-    { l: 'Delete campaign', i: IC.trash, danger: true, fn: () => deleteCampaign(k) },
+    { l: 'Delete campaign', i: IC.trash, danger: true, fn: () => deleteCampaign(k) }] : []),
+    ...(!gm ? [{ l: 'Player view', s: 'Campaign info is GM-only and updates live', i: IC.flag, fn: () => {} }] : []),
   ]);
 }
 
@@ -3767,7 +3777,7 @@ Object.assign(ACT, {
 // text fields on the campaign page
 document.addEventListener('input', e => {
   const t = e.target; if (t.dataset.kbind === undefined) return;
-  const k = curCamp(); if (!k) return;
+  const k = curCamp(); if (!k || !canEditCamp(k)) return;
   const v = t.value.slice(0, t.dataset.kbind === 'notes' ? LIM.long : 80);
   if (t.dataset.kbind === 'scourge.name') k.scourge.name = v || 'The Scourge'; else if (t.dataset.kbind === 'notes') k.notes = v;
   touchCamp(k, true);
@@ -4168,11 +4178,11 @@ function openBoon() {
     $('.dres', out).innerHTML = reelsHTML(r.dice);
     await spin(out, r.dice);
     if (lastHopeUsed(c)) return;
-    changeHope(c, -r.sum); c.boon = true;
-    const k = campOf(c); if (k) k.lastHopeSession = k.session; else sess(c).lastHope = true;
+    const k = campOf(c); c.boon = true;
+    if (k && syncUserId) { Repo.rpc('party_last_hope', { p_campaign: k.id, p_session: k.session, p_amount: r.sum }); setTimeout(async () => { await Sync.flush(); await Sync.pull(); render(); }, 500); }
+    else { changeHope(c, -r.sum); if (k) { k.lastHopeSession = k.session; campLog(k, { kind: 'hope', title: 'Last Hope', text: `${c.name} sacrificed ${r.sum} Hope for a Boon` }); touchCamp(k); } else sess(c).lastHope = true; }
     const txt = `${esc(c.name)} sacrificed ${r.sum} Hope for a Boon. Hope is now ${hopeOf(c)}.`;
-    addLog(c, { kind: 'hope', title: 'Last Hope', text: `Sacrificed ${r.sum} Hope (now ${hopeOf(c)}) for a Boon`, tone: 'cr' });
-    if (k) { campLog(k, { kind: 'hope', title: 'Last Hope', text: stripTags(txt) }); touchCamp(k); Repo.rpc('party_last_hope', { p_campaign: k.id, p_session: k.session, p_amount: r.sum }); }
+    addLog(c, { kind: 'hope', title: 'Last Hope', text: `Sacrificed ${r.sum} Hope for a Boon`, tone: 'cr' });
     touch(c); render();
     $('.verdict', out).className = 'verdict cr pop'; $('.verdict', out).innerHTML = `−${r.sum} Hope<small>Hope is now ${hopeOf(c)}. Use your Boon now.</small>`;
     draw();
@@ -4787,8 +4797,8 @@ Object.assign(ACT, {
   'sp-pick': t => { const c = cur(); if (togglePick(c.spells, t.dataset.id, t.dataset.src, arcAllowed(c), blsAllowed(c), ui.edit)) { touch(c); render(); if (spellRedraw) spellRedraw(); } },
   cast: t => openCast(t.dataset.id),
   'spell-exp': t => { const c = cur(), s = c.spells.find(x => x.id === t.dataset.id); if (!s) return; s.exp = !s.exp; touch(c); render(); },
-  hope: t => { const c = cur(), before = advAvail(c), k = campOf(c); changeHope(c, +t.dataset.d); addLog(c, { kind: 'hope', title: 'Hope', text: `Party Hope is now ${hopeOf(c)}` }); if (k) campLog(k, { kind: 'hope', title: 'Hope', text: `${c.name || 'A Champion'} set Hope to ${k.hope}` }); touch(c); render(); if (advAvail(c) > before) toast('Advancement ready! Choose a new feat.'); },
-  peak: t => { const c = cur(), k = campOf(c); if (k) { k.hopePeak = Math.max(k.hope, k.hopePeak + +t.dataset.d); touchCamp(k); } else c.hopePeak = Math.max(c.hope, c.hopePeak + +t.dataset.d); touch(c); render(); },
+  hope: t => { const c = cur(), before = advAvail(c), k = campOf(c); if (k && !canEditCamp(k)) { toast('Party Hope is GM-only'); return; } changeHope(c, +t.dataset.d); addLog(c, { kind: 'hope', title: 'Hope', text: `Party Hope is now ${hopeOf(c)}` }); if (k) campLog(k, { kind: 'hope', title: 'Hope', text: `${c.name || 'A Champion'} set Hope to ${k.hope}` }); touch(c); render(); if (advAvail(c) > before) toast('Advancement ready! Choose a new feat.'); },
+  peak: t => { const c = cur(), k = campOf(c); if (k && !canEditCamp(k)) { toast('Party Hope is GM-only'); return; } if (k) { k.hopePeak = Math.max(k.hope, k.hopePeak + +t.dataset.d); touchCamp(k); } else c.hopePeak = Math.max(c.hope, c.hopePeak + +t.dataset.d); touch(c); render(); },
   'join-camp': () => openJoinCamp(cur()),
   'mi-cast': t => openItemCast(t.dataset.id, t.dataset.s),
   'mount-ride': t => { const c = cur(), m = c.mounts.find(x => x.id === t.dataset.id); if (!m) return; m.riding = t.checked; touch(c); render(); },
@@ -4830,6 +4840,7 @@ Object.assign(ACT, {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
   if (!t || t.disabled) return;
+  if (t.dataset.act.startsWith('k-') && ui.view === 'camp' && !canEditCamp(curCamp())) { toast('Campaign info is GM-only'); render(); return; }
   const fn = ACT[t.dataset.act];
   if (fn) fn(t, e);
 });
@@ -4899,7 +4910,7 @@ const ONLINE_CONFIG = (() => {
 const OUTBOX_KEY = KEY + '.outbox';
 
 const Online = {
-  sb: null, user: null, state: 'off', roles: new Map(), party: new Map(),
+  sb: null, user: null, state: 'off', roles: syncRoles, party: new Map(), lastError: '',
   enabled() { return !!(ONLINE_CONFIG.url && ONLINE_CONFIG.anonKey) && location.protocol === 'https:'; },
   barHTML() {
     if (!this.enabled()) return '';
@@ -4924,13 +4935,17 @@ const Online = {
       const { data } = await this.sb.auth.getSession();
       await this.setUser(data.session ? data.session.user : null);
       this.sb.auth.onAuthStateChange((_e, s) => { this.setUser(s ? s.user : null); });
-      window.addEventListener('online', () => { this.state = 'online'; Sync.flush(); renderBar(); });
+      window.addEventListener('online', () => { this.state = 'online'; Sync.flush(); Sync.pull(); Sync.subscribe(); renderBar(); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && this.user) { Sync.pull(); Sync.subscribe(); } else if (document.hidden) Sync.flush(); });
+      window.addEventListener('focus', () => { if (this.user) Sync.pull(); });
+      window.addEventListener('pagehide', () => Sync.flush());
       window.addEventListener('offline', () => { this.state = 'offline'; renderBar(); });
     } catch (e) { this.state = 'error'; toast('Sync is unavailable. Everything still saves on this device.'); }
   },
   async setUser(u) {
     const changed = (u && u.id) !== (this.user && this.user.id);
-    this.user = u || null;
+    this.user = u || null; syncUserId = u ? u.id : null;
+    if (!u) syncRoles.clear();
     if (u) { Repo.adapter = Sync; this.state = navigator.onLine ? 'online' : 'offline'; if (changed) await Sync.start(); }
     else { Repo.adapter = null; Sync.stop(); this.state = 'signed-out'; }
     renderBar();
@@ -4943,18 +4958,25 @@ const Online = {
 
 /* ---------- adapter used by Repo ---------- */
 const Sync = {
-  box: new Map(), rolls: [], timer: null, chan: null,
+  box: new Map(), rolls: [], timer: null, chan: null, poll: null, retry: null, flushing: false, pulling: false, errShown: false,
   load() { try { const o = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '{}'); this.box = new Map(Object.entries(o.box || {})); this.rolls = Array.isArray(o.rolls) ? o.rolls.slice(-500) : []; this.calls = Array.isArray(o.calls) ? o.calls.slice(-50) : []; } catch (e) { this.box = new Map(); this.rolls = []; } },
   persist() { try { localStorage.setItem(OUTBOX_KEY, JSON.stringify({ box: Object.fromEntries(this.box), rolls: this.rolls, calls: this.calls || [] })); } catch (e) { /* quota: retry next flush */ } },
   queue(kind, obj) { this.box.set(`${kind}:${obj.id}`, { kind, id: obj.id, op: 'upsert' }); this.later(); },
   queueDelete(kind, id) { this.box.set(`${kind}:${id}`, { kind, id, op: 'delete' }); this.later(); },
   rpc(name, args) { this.calls = (this.calls || []).concat({ name, args }).slice(-50); this.later(); },
   roll(c, entry) { this.rolls.push({ campaign_id: c.campaignId, character_id: c.id, entry, at: new Date(entry.t).toISOString() }); this.later(); },
-  later() { this.persist(); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 1500); },
-  async start() { this.load(); await this.pull(); this.subscribe(); this.flush(); },
-  stop() { clearTimeout(this.timer); if (this.chan && Online.sb) Online.sb.removeChannel(this.chan); this.chan = null; },
+  later() { this.persist(); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 400); },
+  fail(e) { Online.state = 'error'; Online.lastError = (e && e.message) || String(e || 'sync failed'); if (!this.errShown) { this.errShown = true; toast('Sync hit a snag — changes are saved on this device and will retry.'); } clearTimeout(this.retry); this.retry = setTimeout(() => { this.flush(); this.pull(); }, 8000); },
+  async start() { this.load(); await this.pull(); this.subscribe(); await this.flush(); await this.pull(); clearInterval(this.poll); this.poll = setInterval(() => { if (!document.hidden && Online.user) this.pull(); }, 15000); },
+  stop() { clearTimeout(this.timer); clearTimeout(this.retry); clearInterval(this.poll); if (this.chan && Online.sb) Online.sb.removeChannel(this.chan); this.chan = null; },
   async flush() {
-    const sb = Online.sb, me = Online.user; if (!sb || !me || !navigator.onLine) return;
+    const sb = Online.sb, me = Online.user; if (!sb || !me || !navigator.onLine || this.flushing) return;
+    this.flushing = true;
+    try { await this._flush(sb, me); Online.state = 'online'; Online.lastError = ''; this.errShown = false; }
+    catch (e) { this.fail(e); }
+    finally { this.flushing = false; this.persist(); renderBar(); }
+  },
+  async _flush(sb, me) {
     for (const [key, job] of [...this.box]) {
       try {
         if (job.kind === 'character') {
@@ -4967,39 +4989,56 @@ const Sync = {
           // players don't write the campaign row; shared actions go through RPCs (see schema.sql)
         }
         this.box.delete(key);
-      } catch (e) { Online.state = 'error'; break; }
+      } catch (e) { throw e; }
     }
-    while (this.calls && this.calls.length) { const x = this.calls[0]; try { await must(sb.rpc(x.name, x.args)); this.calls.shift(); } catch (e) { Online.state = 'error'; break; } }
+    while (this.calls && this.calls.length) { const x = this.calls[0]; await must(sb.rpc(x.name, x.args)); this.calls.shift(); }
     if (this.rolls.length) {
       const batch = this.rolls.slice(0, 50).filter(r => r.campaign_id);
-      try { if (batch.length) await must(sb.from('rolls').insert(batch.map(r => ({ campaign_id: r.campaign_id, character_id: r.character_id, entry: r.entry, rolled_at: r.at })))); this.rolls.splice(0, 50); }
-      catch (e) { Online.state = 'error'; }
+      if (batch.length) await must(sb.from('rolls').insert(batch.map(r => ({ campaign_id: r.campaign_id, character_id: r.character_id, entry: r.entry, rolled_at: r.at }))));
+      this.rolls.splice(0, 50);
     }
-    this.persist(); renderBar();
   },
   async pull() {
-    const sb = Online.sb, me = Online.user; if (!sb || !me) return;
+    const sb = Online.sb, me = Online.user; if (!sb || !me || this.pulling) return;
+    this.pulling = true;
     try {
       const mem = await must(sb.from('campaign_members').select('campaign_id, role').eq('user_id', me.id));
-      Online.roles = new Map((mem || []).map(m => [m.campaign_id, m.role]));
-      const camps = await must(sb.from('campaigns').select('id, data, updated_at'));
+      syncRoles.clear(); (mem || []).forEach(m => syncRoles.set(m.campaign_id, m.role));
+      const camps = await must(sb.from('campaigns').select('id, owner_id, data, updated_at'));
       for (const row of camps || []) mergeCamp(row);
       const chars = await must(sb.from('characters').select('id, owner_id, data, updated_at'));
       for (const row of chars || []) mergeChar(row, me.id);
+      Online.state = navigator.onLine ? 'online' : 'offline'; Online.lastError = '';
       saveNow(); render();
-    } catch (e) { Online.state = 'error'; }
+    } catch (e) { this.fail(e); }
+    finally { this.pulling = false; }
   },
   subscribe() {
     const sb = Online.sb; if (!sb || this.chan) return;
-    this.chan = sb.channel('ts-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'campaigns' }, p => { if (p.new && p.new.data) { mergeCamp(p.new); saveNow(); render(); } })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'characters' }, p => { if (p.new && p.new.data) { mergeChar(p.new, Online.user.id); saveNow(); render(); } })
+    this.chan = sb.channel('ts-sync-' + (Online.user ? Online.user.id.slice(0, 8) : 'anon'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'campaigns' }, p => {
+        if (p.eventType === 'DELETE' && p.old && p.old.id) { S.campaigns = S.campaigns.filter(x => x.id !== p.old.id); syncRoles.delete(p.old.id); saveNow(); render(); return; }
+        if (p.new && p.new.data) { mergeCamp(p.new); saveNow(); render(); }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'characters' }, p => {
+        if (p.eventType === 'DELETE' && p.old && p.old.id) { Online.party.delete(p.old.id); return; }
+        if (p.new && p.new.data && Online.user) { mergeChar(p.new, Online.user.id); saveNow(); render(); }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_members' }, () => { this.pull(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rolls' }, p => {
         const k = S.campaigns.find(x => x.id === p.new.campaign_id); if (!k || p.new.character_id && S.chars.some(c => c.id === p.new.character_id && !c._remote)) return;
         const who = (Online.party.get(p.new.character_id) || {}).name || 'A Champion';
         const e = normLog(p.new.entry); if (e) { campLog(k, Object.assign(e, { title: `${who}: ${e.title}` })); saveNow(); render(); }
       })
-      .subscribe();
+      .subscribe(status => {
+        if (status === 'SUBSCRIBED') { Online.state = 'online'; this.pull(); }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          const ch = this.chan; this.chan = null;
+          if (ch) { try { sb.removeChannel(ch); } catch (e) {} }
+          clearTimeout(this.retry); this.retry = setTimeout(() => { this.subscribe(); this.pull(); }, 5000);
+        }
+        renderBar();
+      });
   },
 };
 async function must(q) { const { data, error } = await q; if (error) throw error; return data; }
@@ -5007,24 +5046,32 @@ const charRow = c => ({ id: c.id, campaign_id: c.campaignId, name: c.name, data:
 const campRow = k => ({ id: k.id, name: k.name, data: k, updated_at: k.updated });
 function mergeCamp(row) {
   const rep = mkRep(''); const k = normCampaign(row.data, rep); if (rep.fatal) return;
-  k.id = row.id;
+  k.id = row.id; if (row.updated_at) k.updated = row.updated_at;
   const i = S.campaigns.findIndex(x => x.id === k.id);
-  if (i < 0) { S.campaigns.push(k); baseline(k); }
-  else if ((k.updated || '') > (S.campaigns[i].updated || '')) { S.campaigns[i] = k; baseline(k); }
+  const role = syncRoles.get(k.id);
+  if (i < 0) { S.campaigns.push(k); baseline(k); return; }
+  if (role === 'player') { // server (GM) copy always wins; drop any local player edits
+    Sync.box.delete('campaign:' + k.id); S.campaigns[i] = k; baseline(k); return;
+  }
+  const pending = Sync.box.has('campaign:' + k.id);
+  if (pending && (S.campaigns[i].updated || '') >= (k.updated || '')) return; // unsent GM edit wins until flushed
+  if ((k.updated || '') >= (S.campaigns[i].updated || '')) { S.campaigns[i] = k; baseline(k); }
 }
 function mergeChar(row, me) {
   const rep = mkRep(''); const c = normalize(row.data, rep); if (rep.fatal) return;
   c.id = row.id;
   if (row.owner_id !== me) { Online.party.set(c.id, c); return; } // party members' Champions stay read-only
+  if (row.updated_at) c.updated = row.updated_at;
   const i = S.chars.findIndex(x => x.id === c.id);
   if (i < 0) { S.chars.push(c); baseline(c); }
-  else if ((c.updated || '') > (S.chars[i].updated || '')) { S.chars[i] = c; baseline(c); }
+  else if (Sync.box.has('character:' + c.id) && (S.chars[i].updated || '') >= (c.updated || '')) return;
+  else if ((c.updated || '') >= (S.chars[i].updated || '')) { S.chars[i] = c; baseline(c); }
 }
 function openOnline() {
   if (!Online.enabled()) return;
   if (Online.user) {
-    const d = openDialog({ title: 'Sync', sub: Online.user.email || 'Signed in', body: `<p class="small">Champions and campaigns sync to your account. Everything also stays on this device and works offline. ${Sync.box.size ? `${plural(Sync.box.size, 'change')} waiting to upload.` : 'All changes uploaded.'}</p><div class="dlg-f"><button class="btn" data-r="now">Sync now</button><button class="btn ghost danger" data-r="out">Sign out</button></div>` });
-    onR(d, 'now', async () => { await Sync.flush(); await Sync.pull(); toast('Synced'); });
+    const d = openDialog({ title: 'Sync', sub: Online.user.email || 'Signed in', body: `<p class="small">Champions and campaigns sync to your account. Everything also stays on this device and works offline. ${Sync.box.size ? `${plural(Sync.box.size, 'change')} waiting to upload.` : 'All changes uploaded.'}${Online.lastError ? ` Last sync error: ${esc(Online.lastError)}` : ' Live updates are on.'}</p><div class="dlg-f"><button class="btn" data-r="now">Sync now</button><button class="btn ghost danger" data-r="out">Sign out</button></div>` });
+    onR(d, 'now', async () => { await Sync.flush(); await Sync.pull(); Sync.subscribe(); toast(Online.lastError ? 'Sync still failing — see error above' : 'Synced'); });
     onR(d, 'out', async () => { await Online.signOut(); closeDialog(true); toast('Signed out. Your data stays on this device.'); });
     return;
   }
