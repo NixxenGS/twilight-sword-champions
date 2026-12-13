@@ -11,7 +11,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nl/UEIri/IPv/swdy4qO6P7mYD51kgKbSoiIZ7CqwVM=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; manifest-src 'self'; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Nd/OKZS2rRRWWQrXpKlyFPEmPAlCzgPr+lJJbbvsm94=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; manifest-src 'self'; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -441,6 +441,14 @@ button.abil:hover .av{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-s
 
 /* ---------- roll decisions, accessibility ---------- */
 .rollset{border:0;margin:0;padding:0;min-width:0}
+.rolls-feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.rolls-feed li{display:flex;gap:8px;align-items:baseline;padding:6px 8px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--panel2,transparent)}
+.rolls-feed .rf-t{font-size:.72rem;color:var(--muted);white-space:nowrap}
+.rolls-feed .rf-who{font-weight:700}
+.rolls-feed .rf-dice{display:inline-flex;gap:3px;flex-wrap:wrap}
+.rolls-feed .rf-die{font-family:Cinzel,Georgia,serif;font-weight:800;border:1px solid var(--line,#ccc);border-radius:6px;padding:0 5px;font-size:.8rem}
+.rolls-feed li.tone-cr .rf-die,.rolls-feed li.tone-ok .rf-die{color:var(--ok,#2f8f40)}
+.rolls-feed li.tone-cf .rf-die,.rolls-feed li.tone-no .rf-die{color:var(--bad,#b83a51)}
 .rollset:disabled{opacity:.6}
 .rollbtn{min-height:52px;font-size:1.1rem}
 .decide{margin-top:12px;padding:10px 12px;border:1.5px dashed var(--gold);border-radius:10px;background:color-mix(in srgb,var(--gold) 8%,transparent)}
@@ -1622,7 +1630,7 @@ const bundle = (list, camps) => ({ app: 'twilight-sword-champions', version: SCH
    ============================================================ */
 const SCHEMA_VERSION = 2;
 const APP_VERSION = 'v2026.12.12';
-const APP_BUILD = 'medium';
+const APP_BUILD = 'rolls-feed';
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const LIM = { name: 80, short: 120, text: 400, long: 20000, list: 200, log: 150 };
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -2059,10 +2067,73 @@ const Repo = {
   adapter: null,
   changed(kind, obj) { if (this.adapter) this.adapter.queue(kind === 'camp' ? 'campaign' : 'character', obj); },
   removed(kind, id) { if (this.adapter) this.adapter.queueDelete(kind === 'camp' ? 'campaign' : 'character', id); },
-  rolled(c, entry) { if (this.adapter && c.campaignId) this.adapter.roll(c, entry); },
+  rolled(c, entry) {
+    if (!c.campaignId || !entry) return;
+    RollsFeed.add(c.campaignId, c.id, c.name || 'Champion', entry);
+    if (this.adapter) this.adapter.roll(c, entry);
+  },
   // shared party actions a player may take without owning the campaign row
   rpc(name, args) { if (this.adapter) this.adapter.rpc(name, args); },
 };
+
+/* ---------- realtime rolls feed ----------
+   Published rolls land in the Supabase `rolls` table (append-only, members
+   read) and arrive via realtime; history is pulled on sync. The feed is
+   also kept device-local (capped) and merged with roll entries already in
+   member/campaign logs, so it works offline and for local-only campaigns. */
+const RollsFeed = {
+  KEY: KEY + '.rolls-feed', CAP: 50, SHOW: 30, data: null,
+  load() {
+    if (this.data) return this.data;
+    try { const o = JSON.parse(localStorage.getItem(this.KEY) || '{}'); this.data = (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; }
+    catch (e) { this.data = {}; }
+    return this.data;
+  },
+  save() {
+    const d = this.load();
+    Object.keys(d).sort((a, b) => ((d[b][0] || {}).t || 0) - ((d[a][0] || {}).t || 0)).slice(12).forEach(k => delete d[k]);
+    try { localStorage.setItem(this.KEY, JSON.stringify(d)); } catch (e) { /* quota: feed is a cache */ }
+  },
+  keyOf(charId, e) { return `${charId || ''}|${e.t}|${e.title}|${e.text}`; },
+  add(campId, charId, who, entry) {
+    if (!campId || !entry) return false;
+    const e = normLog(entry); if (!e) return false;
+    const d = this.load(), list = d[campId] = Array.isArray(d[campId]) ? d[campId] : [];
+    const item = { key: this.keyOf(charId, e), charId: charId || null,
+      who: String(who || e.by || 'Champion').slice(0, 60),
+      t: e.t, title: e.title, text: e.text, tone: e.tone, roll: e.roll || null };
+    if (list.some(x => x.key === item.key)) return false;
+    list.unshift(item); list.sort((a, b) => b.t - a.t);
+    if (list.length > this.CAP) list.length = this.CAP;
+    this.save(); return true;
+  },
+  // Stored feed + roll entries from member logs + campaign log (GM/enemy rolls).
+  list(k) {
+    const seen = new Set(), out = [];
+    const push = item => { if (!seen.has(item.key)) { seen.add(item.key); out.push(item); } };
+    (this.load()[k.id] || []).forEach(x => { if (x && x.key) push(x); });
+    members(k).forEach(c => (c.log || []).forEach(e => {
+      if (e && (e.roll || e.kind === 'roll'))
+        push({ key: this.keyOf(c.id, e), charId: c.id, who: c.name || 'Champion', t: e.t, title: e.title, text: e.text, tone: e.tone, roll: e.roll || null });
+    }));
+    (k.log || []).forEach(e => {
+      if (e && e.kind === 'roll')
+        push({ key: this.keyOf('', e), charId: null, who: e.by || 'GM', t: e.t, title: e.title, text: e.text, tone: e.tone, roll: e.roll || null });
+    });
+    return out.sort((a, b) => b.t - a.t).slice(0, this.SHOW);
+  },
+};
+function kRolls(k) {
+  const items = RollsFeed.list(k);
+  const time = t => { try { return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+  return `<section class="panel" data-t="party log"><h2 class="ph">Rolls feed</h2>
+    ${items.length ? `<ul class="rolls-feed" aria-live="polite">${items.map(x => `<li class="tone-${esc(x.tone || '')}">
+      <span class="rf-t">${esc(time(x.t))}</span>
+      <span><span class="rf-who">${esc(x.who)}</span> · ${esc(x.title)}${x.roll && x.roll.dice && x.roll.dice.length ? ` <span class="rf-dice">${x.roll.dice.map(v => `<span class="rf-die">${esc(v)}</span>`).join('')}</span>` : ''}${x.roll && x.roll.tgt != null ? ` <span class="small muted">vs ≤${esc(x.roll.tgt)}</span>` : ''}${x.text ? `<br><span class="small">${esc(x.text)}</span>` : ''}</span>
+    </li>`).join('')}</ul>`
+    : '<p class="small muted" style="margin:0">No rolls yet. Ability rolls, initiative, reactions and dice-tray rolls from the whole party show up here live.</p>'}
+  </section>`;
+}
 
 /* ============================================================
    APP: views, sheet, wizard, actions
@@ -4065,7 +4136,7 @@ function campBar(k) {
 function campHTML(k) {
   const ro = !canEditCamp(k);
   return `${reactionBannerHTML()}${ro ? '<div class="alert" role="status">Player view: campaign info is GM-only. Changes from your GM appear here live.</div>' : ''}<div class="sheet camp" data-tab="${ui.ctab}">
-    <div class="col">${kParty(k)}${kCombat(k)}${kCamp(k)}${kTracks(k)}</div>
+    <div class="col">${kParty(k)}${kCombat(k)}${kRolls(k)}${kCamp(k)}${kTracks(k)}</div>
     <div class="col">${kLands(k)}${kDevs(k)}${kWorld(k)}</div>
     <div class="col">${kEnemies(k)}${kGen(k)}${kCountdowns(k)}${kNotes(k)}</div></div>`;
 }
@@ -4675,7 +4746,7 @@ function rollEnemyAction(k, e) {
       const choice = sel ? sel.value : 'take';
       if (choice === 'parry' || choice === 'dodge') {
         const roll = rnd(12), tgt = reactionTarget(c, choice), ok = roll === 1 || (roll !== 12 && roll <= tgt);
-        addLog(c, { kind: 'combat', title: choice === 'parry' ? 'Parry' : 'Dodge', text: `${e.name} ${a.name}: rolled ${roll} vs ${tgt} — ${ok ? 'avoided' : 'hit'}`, roll: { dice: [roll], kept: roll, tgt, edge: 0 } });
+        { const re = addLog(c, { kind: 'combat', title: choice === 'parry' ? 'Parry' : 'Dodge', text: `${e.name} ${a.name}: rolled ${roll} vs ${tgt} — ${ok ? 'avoided' : 'hit'}`, roll: { dice: [roll], kept: roll, tgt, edge: 0 } }); if (re) Repo.rolled(c, re); }
         if (ok) { touch(c); lines.push(`${c.name || 'Champion'} ${choice === 'parry' ? 'parries' : 'dodges'} (${roll}≤${tgt})`); return; }
         lines.push(`${c.name || 'Champion'} fails to ${choice} (${roll}>${tgt}). ` + hurtChampion(c, net, `${e.name}: ${a.name}`, absorbed));
         return;
@@ -4722,7 +4793,7 @@ function openReaction() {
     if (choice !== 'take') {
       roll = rnd(12); const tgt = reactionTarget(c, choice);
       ok = roll === 1 || (roll !== 12 && roll <= tgt);
-      addLog(c, { kind: 'combat', title: choice === 'parry' ? 'Parry' : 'Dodge', text: `${pa.enemyName} ${pa.actionName}: rolled ${roll} vs ${tgt} — ${ok ? 'avoided' : 'hit'}`, roll: { dice: [roll], kept: roll, tgt, edge: 0 } });
+      { const re = addLog(c, { kind: 'combat', title: choice === 'parry' ? 'Parry' : 'Dodge', text: `${pa.enemyName} ${pa.actionName}: rolled ${roll} vs ${tgt} — ${ok ? 'avoided' : 'hit'}`, roll: { dice: [roll], kept: roll, tgt, edge: 0 } }); if (re) Repo.rolled(c, re); }
     }
     c.reaction = { attackId: pa.id, choice, roll, ok, net: ok ? 0 : net, at: Date.now() };
     let line;
@@ -5973,7 +6044,7 @@ function openTray() {
     $('.dres', out).innerHTML = reelsHTML(r.dice, r.dice.length > 3) + '<div class="total"></div>';
     await spin(out, r.dice);
     $('.total', out).innerHTML = `<b>${r.sum}</b><small>${esc(expr())}</small>`;
-    const c = cur(); if (c) { addLog(c, `<b>Dice</b> ${esc(expr())}: ${r.sum}`, 'roll'); touch(c); render(); }
+    const c = cur(); if (c) { const e = addLog(c, { kind: 'roll', title: `Dice ${expr()}`, text: `Rolled ${r.dice.map(x => x.val).join(', ')} = ${r.sum}`, roll: { dice: r.dice.map(x => x.val), kept: r.sum, tgt: null, edge: 0, total: r.sum } }); if (e) Repo.rolled(c, e); touch(c); render(); }
   });
 }
 const RULINGS = [
@@ -6464,7 +6535,7 @@ const Sync = {
   queueDelete(kind, id) { this.box.set(`${kind}:${id}`, { kind, id, op: 'delete' }); this.later(); },
   queueGmNote(camp, char) { this.box.set(`gmnote:${camp}:${char}`, { kind: 'gmnote', id: camp + ':' + char, camp, char, op: 'upsert' }); this.later(); },
   rpc(name, args) { this.calls = (this.calls || []).concat({ name, args }).slice(-50); this.later(); },
-  roll(c, entry) { this.rolls.push({ campaign_id: c.campaignId, character_id: c.id, entry, at: new Date(entry.t).toISOString() }); this.later(); },
+  roll(c, entry) { this.rolls.push({ campaign_id: c.campaignId, character_id: c.id, entry: Object.assign({}, entry, { by: c.name || 'Champion' }), at: new Date(entry.t).toISOString() }); this.later(); },
   later() { this.persist(); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 400); },
   fail(e) { Online.state = 'error'; Online.lastError = (e && e.message) || String(e || 'sync failed'); if (!this.errShown) { this.errShown = true; toast('Sync hit a snag — changes are saved on this device and will retry.'); } clearTimeout(this.retry); this.retry = setTimeout(() => { this.flush(); this.pull(); }, 8000); },
   async start() { this.load(); await this.pull(); this.subscribe(); await this.flush(); await this.pull(); clearInterval(this.poll); this.poll = setInterval(() => { if (!document.hidden && Online.user) this.pull(); }, 15000); },
@@ -6524,10 +6595,22 @@ const Sync = {
       [...partyChars.keys()].forEach(id => { if (!seenParty.has(id)) partyChars.delete(id); });
       for (const row of chars || []) mergeChar(row, me.id);
       await this.pullGmNotes(sb, me);
+      await this.pullRolls(sb);
       Online.state = navigator.onLine ? 'online' : 'offline'; Online.lastError = '';
       saveNow(); render();
     } catch (e) { this.fail(e); }
     finally { this.pulling = false; }
+  },
+  async pullRolls(sb) {
+    const ids = S.campaigns.map(k => k.id); if (!ids.length) return;
+    let rows;
+    try { rows = await must(sb.from('rolls').select('campaign_id,character_id,entry,rolled_at').in('campaign_id', ids).order('rolled_at', { ascending: false }).limit(200)); }
+    catch (e) { return; } // rolls table may not exist yet; local feed still works
+    (rows || []).forEach(r => {
+      const who = (r.entry && r.entry.by) || (partyChars.get(r.character_id) || {}).name ||
+        (S.chars.find(c => c.id === r.character_id) || {}).name || 'A Champion';
+      RollsFeed.add(r.campaign_id, r.character_id, who, r.entry);
+    });
   },
   async pullGmNotes(sb, me) {
     let rows;
@@ -6571,9 +6654,10 @@ const Sync = {
         render();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rolls' }, p => {
-        const k = S.campaigns.find(x => x.id === p.new.campaign_id); if (!k || p.new.character_id && S.chars.some(c => c.id === p.new.character_id && !c._remote)) return;
-        const who = (partyChars.get(p.new.character_id) || {}).name || 'A Champion';
-        const e = normLog(p.new.entry); if (e) { campLog(k, Object.assign(e, { title: `${who}: ${e.title}` })); saveNow(); render(); }
+        if (!p.new || !S.campaigns.some(x => x.id === p.new.campaign_id)) return;
+        const who = (p.new.entry && p.new.entry.by) || (partyChars.get(p.new.character_id) || {}).name ||
+          (S.chars.find(c => c.id === p.new.character_id) || {}).name || 'A Champion';
+        if (RollsFeed.add(p.new.campaign_id, p.new.character_id, who, p.new.entry)) render();
       })
       .subscribe(status => {
         if (status === 'SUBSCRIBED') { Online.state = 'online'; this.pull(); }
