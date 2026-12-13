@@ -394,10 +394,10 @@ button.abil:hover .av{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-s
 /* 3D dice tumble */
 .reels{perspective:600px}
 .reel{transform-style:preserve-3d;background:linear-gradient(145deg,color-mix(in srgb,var(--teal) 22%,var(--bg2)),var(--bg2) 55%,color-mix(in srgb,var(--gold) 18%,var(--bg2)));box-shadow:0 10px 18px -8px rgba(0,0,0,.55),inset 0 10px 10px -8px rgba(255,255,255,.35),inset 0 -12px 12px -8px rgba(0,0,0,.45)}
-.reel[data-d="d12"]{clip-path:polygon(50% 0,98% 35%,79% 100%,21% 100%,2% 35%);border-radius:0}
-.reel[data-d="d4"]{clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0}
-.reel[data-d="d8"]{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0}
-.reel[data-d="d10"]{clip-path:polygon(50% 0,95% 38%,50% 100%,5% 38%);border-radius:0}
+.reel[data-d="d12" i]{clip-path:polygon(50% 0,98% 35%,79% 100%,21% 100%,2% 35%);border-radius:0}
+.reel[data-d="d4" i]{clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0}
+.reel[data-d="d8" i]{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0}
+.reel[data-d="d10" i]{clip-path:polygon(50% 0,95% 38%,50% 100%,5% 38%);border-radius:0}
 .reel.tumble{animation:dieTumble .85s cubic-bezier(.2,.7,.3,1) both}
 .reel.settle{animation:dieSettle .35s ease-out both}
 @keyframes dieTumble{0%{transform:translateY(-46px) rotateX(0) rotateY(0) rotateZ(-14deg) scale(.82)}35%{transform:translateY(6px) rotateX(300deg) rotateY(210deg) rotateZ(10deg) scale(1.04)}55%{transform:translateY(-18px) rotateX(470deg) rotateY(330deg) rotateZ(-6deg)}75%{transform:translateY(3px) rotateX(610deg) rotateY(470deg) rotateZ(3deg)}100%{transform:translateY(0) rotateX(720deg) rotateY(720deg) rotateZ(0) scale(1)}}
