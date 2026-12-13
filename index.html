@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1Q/plQxMY/Qiu6F6wZ/gMZ9owJVDSAQz1kijWm730m8=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cfxjIjN1rmRL1t4IR9LilMvsX6EZzRWwjGT6IksxtFo=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -484,6 +484,11 @@ button.abil:hover .av{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-s
 .mitem .acts{flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
+
+.portrait{width:72px;height:72px;object-fit:cover;border-radius:12px;border:2px solid var(--frame);display:block}
+.portrait.sm{width:34px;height:34px;border-radius:8px;display:inline-block;vertical-align:middle;margin-right:6px}
+.ccard .portrait{float:right;margin:0 0 6px 10px}
+.rules-list dt{font-weight:700;margin-top:10px}.rules-list dd{margin:2px 0 0}
 </style>
 </head>
 <body>
@@ -1362,7 +1367,7 @@ function blankStatus() { const o = {}; STATUS.forEach(s => (o[s.k] = { on: false
 function blankChar() {
   return {
     id: uid(), v: SCHEMA_VERSION, created: nowISO(), updated: nowISO(),
-    name: '', origin: 'awakened', originCustom: '', kin: 'huma', way: 'blade', way2: null, look: '', notes: '',
+    name: '', portrait: '', origin: 'awakened', originCustom: '', kin: 'huma', way: 'blade', way2: null, look: '', notes: '',
     abil: { STR: 7, AGL: 7, VIT: 7, PER: 7, WIL: 7, KNO: 7, CHA: 7, STE: 7 },
     feats: [], spells: [], prepared: null,
     hearts: { cur: 17, temp: 0 }, stamina: { cur: 3 },
@@ -1439,6 +1444,7 @@ function normalize(raw, rep) {
   c.id = cId(raw.id, rep, 'Champion id');
   c.created = cTs(raw.created); c.updated = cTs(raw.updated);
   c.name = cStr(raw.name, LIM.name, '', rep, 'Name');
+  c.portrait = typeof raw.portrait === 'string' && raw.portrait.length <= 90000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(raw.portrait) ? raw.portrait : '';
   c.kin = cEnum(raw.kin, Object.keys(KINS), 'huma', rep, 'Kin');
   c.way = cEnum(raw.way, Object.keys(WAYS), 'blade', rep, 'Way');
   c.way2 = raw.way2 === null || raw.way2 === undefined || raw.way2 === '' ? null : cEnum(raw.way2, Object.keys(WAYS), null, rep, 'Second Way');
@@ -1728,7 +1734,7 @@ function renderBar() {
   if (ui.view === 'roster') {
     b.innerHTML = `<div class="title"><b>Twilight Sword</b><span>Champion sheets</span></div>
       ${undoB}${Online.barHTML()}<button class="ib" data-act="import" aria-label="Import JSON" title="Import JSON">${IC.up}</button>${themeBtn}
-      <button class="ib" data-act="settings" aria-label="Settings" title="Settings">${IC.gear}</button>`;
+      <button class="ib" data-act="rules" aria-label="Quick rules reference" title="Quick rules (?)">?</button><button class="ib" data-act="settings" aria-label="Settings" title="Settings">${IC.gear}</button>`;
   } else if (ui.view === 'wizard') {
     const w = ui.wiz, steps = wizSteps(w);
     b.innerHTML = `<button class="ib" data-act="wz-cancel" aria-label="Cancel">${IC.x}</button><div class="title"><b>New Champion</b><span>${esc(STEP_NAMES[steps[w.step]])}</span></div>${themeBtn}`;
@@ -1739,7 +1745,7 @@ function renderBar() {
       ${undoB}<button class="ib" data-act="tray" aria-label="Dice tray" title="Dice tray">${IC.dice}</button>
       <button class="ib" data-act="rest" aria-label="Rest" title="Rest">${IC.fire}</button>
       <button class="ib ${ui.edit ? 'on' : ''}" data-act="edit" aria-label="Edit character" aria-pressed="${ui.edit}" title="Edit character">${IC.edit}</button>
-      <button class="ib" data-act="menu" aria-label="More" title="More">${IC.dots}</button>`;
+      <button class="ib" data-act="rules" aria-label="Quick rules reference" title="Quick rules (?)">?</button><button class="ib" data-act="menu" aria-label="More" title="More">${IC.dots}</button>`;
   }
 }
 
@@ -1754,7 +1760,7 @@ function rosterHTML() {
   return head + `<div class="cards">${list.map(c => `
     <div class="panel ccard" data-act="open" data-id="${esc(c.id)}" role="button" tabindex="0" aria-label="Open ${esc(c.name || 'Unnamed')}">
       <button class="ib menu" data-act="card-menu" data-id="${esc(c.id)}" aria-label="Options for ${esc(c.name || 'Unnamed')}">${IC.dots}</button>
-      <h3>${esc(c.name || 'Unnamed')}</h3>
+      ${c.portrait ? `<img class="portrait" src="${c.portrait}" alt="Portrait of ${esc(c.name || 'Champion')}">` : ''}<h3>${esc(c.name || 'Unnamed')}</h3>
       <div class="meta">${esc(kinOf(c).n)}, ${esc(wayTitle(c))}</div>
       <div class="meta">${esc(originName(c))}. ${campOf(c) ? `${esc(campOf(c).name)}, party Hope ${hopeOf(c)}` : `Hope ${hopeOf(c)}`}</div>
       <div class="stats"><span style="color:var(--heart)">${IC.heart} ${c.hearts.cur}/${maxH(c)}</span><span style="color:var(--teal)">◆ ${c.stamina.cur}/${maxS(c)}</span><span style="color:var(--shield)">${IC.shield} ${c.armor.value}</span>${c.boon ? '<span class="tag">Boon</span>' : ''}${c.status.ko.on ? '<span class="tag" style="color:var(--bad)">K.O.</span>' : ''}</div>
@@ -1790,10 +1796,12 @@ function pBio(c) {
     </section>`;
   }
   return `<section class="panel" id="p-bio" data-t="champ">${SWORD_EMBLEM}
+    ${c.portrait ? `<img class="portrait" src="${c.portrait}" alt="Portrait of ${esc(c.name || 'Champion')}" style="margin:0 auto 8px">` : ''}
     <div class="bio-name" data-live="name">${esc(c.name || 'Unnamed')}</div>
     <div class="bio-way">${esc(wayTitle(c))}</div>
     <div class="bio-fields"><div><small>Kin</small><span>${esc(k.n)}</span></div><div><small>Origin</small><span>${esc(originName(c))}</span></div></div>
     ${chips.length ? `<div class="endure">${chips.join('')}</div>` : ''}
+    <div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm ghost" data-act="portrait">${c.portrait ? 'Change portrait' : 'Add portrait'}</button>${c.portrait ? '<button class="btn sm ghost" data-act="portrait-del">Remove portrait</button>' : ''}</div>
   </section>`;
 }
 function pVitals(c) {
@@ -3546,13 +3554,14 @@ function kParty(k) {
       <button class="btn sm" data-act="k-session">Start session ${k.session + 1}</button>
     </div>
     <div class="sub">Champions</div>
-    ${m.length ? `<ul class="mlist">${m.map(c => `<li>${c._remote ? `<b>${esc(c.name || 'Unnamed')}</b> <span class="tag">Player</span>` : `<button class="linkish" data-act="open" data-id="${esc(c.id)}">${esc(c.name || 'Unnamed')}</button>`}
+    ${m.length ? `<ul class="mlist">${m.map(c => `<li>${c.portrait ? `<img class="portrait sm" src="${c.portrait}" alt="">` : ''}${c._remote ? `<b>${esc(c.name || 'Unnamed')}</b> <span class="tag">Player</span>` : `<button class="linkish" data-act="open" data-id="${esc(c.id)}">${esc(c.name || 'Unnamed')}</button>`}
       <span class="small muted">${esc(kinOf(c).n)}, ${esc(wayTitle(c))}</span>
       <span class="mtags"><span style="color:var(--heart)">${IC.heart} ${c.hearts.cur}/${maxH(c)}</span>${c.boon ? `<span class="tag">${sess(c).boonUsed ? 'Boon (used one)' : 'Boon'}</span>` : ''}${advAvail(c) > 0 ? '<span class="tag">Advancement</span>' : ''}${c.status.ko.on ? '<span class="tag" style="color:var(--bad)">K.O.</span>' : ''}</span>
       ${canEditCamp(k) ? `<button class="btn sm ghost" data-act="k-gmnote" data-id="${esc(c.id)}">${k.gmNotes[c.id] ? 'GM note' : '+ GM note'}</button>` : ''}
       ${canEditCamp(k) && k.gmNotes[c.id] ? `<span class="small muted">GM: ${esc(k.gmNotes[c.id])}</span>` : ''}
       ${c._remote ? '' : `<button class="ib sm" data-act="k-unlink" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name || 'Unnamed')} from the campaign">${IC.x}</button>`}</li>`).join('')}</ul>`
       : '<p class="small muted">No Champions in this campaign yet.</p>'}
+    <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-act="recap">Session recap</button>${canEditCamp(k) ? '<button class="btn sm ghost" data-act="k-party-rest">Rest party</button><button class="btn sm ghost" data-act="k-party-heal">Heal all</button><button class="btn sm ghost" data-act="k-party-clear">Clear status (not K.O.)</button>' : ''}</div>
     <div class="row"><button class="btn sm" data-act="k-link">${IC.plus} Add Champions</button><button class="btn sm ghost" data-act="new">${IC.plus} New Champion</button></div>
   </section>`;
 }
@@ -3765,7 +3774,7 @@ function openEnemy(k, id) {
   const d = openDialog({ title: e0 ? `Edit ${e0.name}` : 'Add enemy', body: '<div class="eb"></div>', wide: true });
   function draw() {
     $('.eb', d).innerHTML = `
-      ${e0 ? '' : `<label class="f" style="margin-top:0"><span>Premade</span><select class="in" data-r="preset"><option value="">Custom enemy</option>${ENEMY_PRESETS.map((p, i) => `<option value="${i}">${esc(p.name)} — Hearts ${p.maxHearts}, Threat ${p.threat}</option>`).join('')}</select></label>`}
+      ${e0 ? '' : `<label class="f" style="margin-top:0"><span>Search premade monsters</span><input class="in" type="search" data-r="preset-q" placeholder="Bogoblin, boss, Radia…" aria-label="Search premade monsters"></label><label class="f"><span>Premade</span><select class="in" data-r="preset"><option value="">Custom enemy</option>${ENEMY_PRESETS.map((p, i) => `<option value="${i}">${esc(p.name)} — Hearts ${p.maxHearts}, Threat ${p.threat}</option>`).join('')}</select></label>`}
       <label class="f"><span>Name</span><input class="in" data-g="name" value="${esc(e.name)}" maxlength="80" placeholder="Bogoblin" autocomplete="off"></label>
       <div class="row">${[['maxHearts','Hearts'],['stamina','Stamina'],['armor','Armor'],['threat','Threat']].map(([f,l]) => `<label class="f grow"><span>${l}</span><input class="in" type="number" data-g="${f}" value="${e[f]}" min="0" max="999"></label>`).join('')}</div>
       <label class="f"><span>Notes</span><input class="in" data-g="notes" value="${esc(e.notes)}" maxlength="1000" placeholder="Feats, special actions, weakness, loot…"></label>
@@ -3775,6 +3784,8 @@ function openEnemy(k, id) {
       <p class="small muted">4 actions roll on a D4, 5–6 on a D6, like the Monster Cards. Hit target: roll D12 equal or under. Use - for auto-hit. Special actions cost 1 Stamina (in Notes).</p>
       <div class="dlg-f"><button class="btn pri" data-r="ok">${e0 ? 'Save' : 'Add enemy'}</button></div>`;
     const sel = $('[data-r="preset"]', d);
+    const pq = $('[data-r="preset-q"]', d);
+    if (pq && sel) pq.oninput = () => { const q = pq.value.trim().toLowerCase(); [...sel.options].forEach(o => { const show = !o.value || o.textContent.toLowerCase().includes(q); o.hidden = !show; o.disabled = !show; }); };
     if (sel) sel.onchange = () => { if (sel.value !== '') Object.assign(e, JSON.parse(JSON.stringify(ENEMY_PRESETS[+sel.value])), { id: e.id }); draw(); };
     const vs = $('[data-r="variant"]', d);
     vs.onchange = () => { const v = vs.value; if (!v) return;
@@ -4056,8 +4067,9 @@ async function openInvite(k) { if (!canEditCamp(k)) { toast('Only the GM can inv
     const rows = await must(Online.sb.from('campaigns').select('invite_code').eq('id', k.id));
     if (!rows || !rows.length) { toast('Campaign not uploaded yet. Tap Sync now, then try again.'); return; }
     const code = rows[0].invite_code;
-    const d = openDialog({ title: 'Invite players', sub: k.name, body: `<p class="small">Players open the app, sign in, then on their Champion tap <b>Join a campaign → Join with invite code</b> and enter:</p><p style="text-align:center;font-family:monospace;font-size:26px;letter-spacing:.12em;margin:14px 0"><b>${esc(code)}</b></p><div class="dlg-f"><button class="btn" data-r="copy">Copy code</button><button class="btn ghost" data-r="rotate">New code</button></div>` });
+    const d = openDialog({ title: 'Invite players', sub: k.name, body: `<p class="small">Players open the app, sign in, then on their Champion tap <b>Join a campaign → Join with invite code</b> and enter:</p><p style="text-align:center;font-family:monospace;font-size:26px;letter-spacing:.12em;margin:14px 0"><b>${esc(code)}</b></p><div class="dlg-f"><button class="btn" data-r="copy">Copy code</button><button class="btn" data-r="copy-link">Copy link + code</button><button class="btn ghost" data-r="rotate">New code</button></div>` });
     onR(d, 'copy', () => { if (navigator.clipboard) navigator.clipboard.writeText(code); toast('Invite code copied'); });
+    onR(d, 'copy-link', () => { const msg = `Twilight Sword Champions: ${location.origin}${location.pathname} — sign in, open your Champion, Join a campaign → Join with invite code: ${code}`; if (navigator.clipboard) navigator.clipboard.writeText(msg); toast('Invite link + code copied'); });
     onR(d, 'rotate', async () => { try { await must(Online.sb.rpc('rotate_invite', { p_campaign: k.id })); closeDialog(true); openInvite(k); } catch (e) { toast('Only the GM can rotate the code'); } });
   } catch (e) { toast('Could not load the invite code. Check your connection.'); }
 }
@@ -4126,6 +4138,110 @@ document.addEventListener('input', e => {
   const v = t.value.slice(0, t.dataset.kbind === 'notes' ? LIM.long : 80);
   if (t.dataset.kbind === 'scourge.name') k.scourge.name = v || 'The Scourge'; else if (t.dataset.kbind === 'notes') k.notes = v;
   touchCamp(k, true);
+});
+
+
+/* ---------- QOL: rules reference, recap, party actions, portrait ---------- */
+const RULES_REF = [
+  ['Rolling', 'Roll D12 equal to or under the Ability. Advantage and Disadvantage cancel each other out; only the net edge applies.'],
+  ['Ranges', 'Close: within reach. Near: a short move away. Far: across the scene, still in sight.'],
+  ['Darkness', 'In darkness without a light or nightvision, sight-based rolls suffer and Monsters that live in the dark have the edge. Bring torches and lanterns.'],
+  ['Status effects', STATUS.map(s => `${s.n}: ${s.t}`).join(' ')],
+  ['Rest', 'Once per day with a meal and a safe place to sleep: all Hearts and Stamina back, spells recharge, remove 1 status effect (K.O. first if you are K.O.).'],
+  ['Short Rest', 'Once between Rests, if not K.O. or in danger: pick Hearts/Stamina recovery, or remove 1 status effect. One expended spell can recharge.'],
+  ['Boon', 'A Boon lets you reroll or push a roll further once per session per Champion — decide before the result settles, per your GM.'],
+  ['Hope and Despair', 'Completing quests raises party Hope and lowers a region\u2019s Despair. Every 4 Hope (peak) earns an Advancement. A region at Despair 0 is free.'],
+  ['Countdowns', 'Long tasks get a countdown die. At session end roll it: 3 or lower finishes by next session; otherwise the die shrinks a step.'],
+  ['Success at a Cost', 'When a roll barely works, the GM may offer success with a price: a status effect, lost gear, noise, or time.'],
+  ['Zin', '100 Green = 10 Blue = 1 Red. Silver Zin is worth 5 Red, Golden Zin 10 Red. Selling usually returns 25% of value.'],
+  ['Keyboard shortcuts', '? rules · H home · N new Champion (roster) · R rest (sheet) · D dice tray (sheet) · 1–5 sheet tabs · 1–4 campaign tabs · Ctrl+Z undo. Shortcuts pause while typing.'],
+];
+function openRules() {
+  const d = openDialog({ title: 'Quick rules reference', wide: true, body: '<input class="in" id="rulesQ" type="search" placeholder="Search rules…" aria-label="Search rules"><dl class="rules-list" id="rulesL"></dl>' });
+  const draw = q => { $('#rulesL', d).innerHTML = RULES_REF.filter(([t, x]) => !q || (t + ' ' + x).toLowerCase().includes(q)).map(([t, x]) => `<dt>${esc(t)}</dt><dd class="small">${esc(x)}</dd>`).join('') || '<p class="muted">Nothing matches.</p>'; };
+  draw('');
+  $('#rulesQ', d).addEventListener('input', e => draw(e.target.value.trim().toLowerCase()));
+  setTimeout(() => $('#rulesQ', d).focus(), 30);
+}
+function recapText(k) {
+  const m = members(k);
+  const lines = [`${k.name} — Session ${k.session} recap`, `Party Hope ${k.hope} (peak ${k.hopePeak})`, '',
+    'Champions:', ...m.map(c => `- ${c.name || 'Unnamed'} (${kinOf(c).n}, ${wayTitle(c)}) — Hearts ${c.hearts.cur}/${maxH(c)}${c.status.ko.on ? ', K.O.' : ''}`), ''];
+  if (k.regions.length) lines.push('Regions:', ...k.regions.map(r => `- ${r.name}: Despair ${r.despair}${r.despair <= 0 ? ' (free)' : ''}`), '');
+  const recent = k.log.slice(0, 30).reverse();
+  if (recent.length) lines.push('Recent events:', ...recent.map(l => `- ${l.title}${l.text ? ': ' + l.text : ''}`));
+  return lines.join('\n');
+}
+function openRecap(k) {
+  const text = recapText(k);
+  const d = openDialog({ title: 'Session recap', sub: k.name, wide: true, body: `<label class="f" style="margin-top:0"><span>Copy and paste anywhere</span><textarea class="in" id="recapT" rows="14" readonly>${esc(text)}</textarea></label><div class="dlg-f"><button class="btn pri" data-r="copy">Copy recap</button></div>` });
+  onR(d, 'copy', async () => { const t = $('#recapT', d); t.select(); try { await navigator.clipboard.writeText(t.value); toast('Recap copied'); } catch (e) { document.execCommand && document.execCommand('copy'); toast('Recap selected — copy it'); } });
+}
+async function partyQuick(k, mode) {
+  if (!canEditCamp(k)) { toast('GM only'); return; }
+  const own = members(k).filter(c => !c._remote);
+  if (!own.length) { toast('No Champions on this device to update (remote players rest on their own sheets)'); return; }
+  const label = mode === 'rest' ? 'Rest the party' : mode === 'heal' ? 'Heal everyone to full Hearts' : 'Clear status effects (not K.O.)';
+  if (!(await confirmDlg({ title: label + '?', text: `Applies to ${own.length} Champion${own.length > 1 ? 's' : ''} on this device. Remote players update their own sheets.`, ok: label }))) return;
+  own.forEach(c => {
+    if (mode === 'heal') c.hearts.cur = maxH(c);
+    if (mode === 'clear') STATUS.forEach(s => { if (s.k !== 'ko') c.status[s.k] = { on: false, rounds: 0 }; });
+    if (mode === 'rest') {
+      c.hearts.cur = Math.max(c.hearts.cur, maxH(c)); c.stamina.cur = maxS(c);
+      c.spells.forEach(s => (s.exp = false));
+      const act = STATUS.filter(s => c.status[s.k].on);
+      const rm = c.status.ko.on ? 'ko' : (act[0] && act[0].k);
+      if (rm) c.status[rm] = { on: false, rounds: 0 };
+      c.used = {}; c.full = { food: false, potion: false }; c.shortRest = false; c.tempSlots = 0;
+    }
+    addLog(c, `<b>${esc(label)}</b> (GM)`, 'note'); touch(c);
+  });
+  campLog(k, { kind: 'system', title: label, text: `${own.length} Champion${own.length > 1 ? 's' : ''}` });
+  touchCamp(k); render(); toast(label + ' done');
+}
+function pickPortrait(c) {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, 256 / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(img.width * scale)); cv.height = Math.max(1, Math.round(img.height * scale));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      let q = 0.82, out = cv.toDataURL('image/jpeg', q);
+      while (out.length > 60000 && q > 0.3) { q -= 0.12; out = cv.toDataURL('image/jpeg', q); }
+      if (out.length > 90000) { toast('That image is too detailed to shrink enough — try a smaller one'); return; }
+      c.portrait = out; touch(c); render(); toast('Portrait saved');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast('Could not read that image'); };
+    img.src = url;
+  };
+  inp.click();
+}
+Object.assign(ACT, {
+  rules: () => openRules(),
+  recap: () => openRecap(curCamp()),
+  'k-party-rest': () => partyQuick(curCamp(), 'rest'),
+  'k-party-heal': () => partyQuick(curCamp(), 'heal'),
+  'k-party-clear': () => partyQuick(curCamp(), 'clear'),
+  portrait: () => { const c = cur(); if (c) pickPortrait(c); },
+  'portrait-del': async () => { const c = cur(); if (!c) return; if (await confirmDlg({ title: 'Remove portrait?', text: 'The image is removed from this Champion.', ok: 'Remove', danger: true })) { c.portrait = ''; touch(c); render(); } },
+});
+document.addEventListener('keydown', e => {
+  if (DLG || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  const k = e.key;
+  if (k === '?') { e.preventDefault(); openRules(); }
+  else if (k === 'h' || k === 'H') go('roster');
+  else if ((k === 'n' || k === 'N') && ui.view === 'roster' && ACT.new) ACT.new();
+  else if ((k === 'r' || k === 'R') && ui.view === 'sheet') openRest();
+  else if ((k === 'd' || k === 'D') && ui.view === 'sheet' && ACT.tray) ACT.tray();
+  else if (/^[1-5]$/.test(k) && ui.view === 'sheet') { ui.tab = ['champ', 'gear', 'feats', 'camp', 'journal'][+k - 1]; render(); }
+  else if (/^[1-4]$/.test(k) && ui.view === 'camp') { ui.ctab = ['party', 'lands', 'gm', 'log'][+k - 1]; render(); }
 });
 
 /* ============================================================
@@ -5262,7 +5378,8 @@ const Online = {
   enabled() { return !!(ONLINE_CONFIG.url && ONLINE_CONFIG.anonKey) && location.protocol === 'https:'; },
   barHTML() {
     if (!this.enabled()) return '';
-    const l = this.user ? `Signed in${this.state === 'offline' ? ', offline' : ''}` : 'Sign in to sync';
+    const pend = typeof Sync !== 'undefined' && Sync.box ? Sync.box.size : 0;
+    const l = this.user ? (this.lastError ? 'Sync error — saved on this device, retrying' : this.state === 'offline' ? 'Offline — saved on this device' : pend ? `Syncing… ${pend} change${pend > 1 ? 's' : ''} waiting` : 'Signed in — all changes uploaded') : 'Sign in to sync';
     return `<button class="ib ${this.user ? 'on' : ''}" data-act="online" aria-label="${esc(l)}" title="${esc(l)}">${IC.cloud}</button>`;
   },
   loadSdk() {
