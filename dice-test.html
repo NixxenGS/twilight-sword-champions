@@ -1,9 +1,9 @@
 <!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: blob: https://cdn.jsdelivr.net; worker-src blob: data: https://cdn.jsdelivr.net; connect-src https://cdn.jsdelivr.net 'self'">
-<style>body{font-family:sans-serif;background:#123;color:#fff}#dice3d{position:fixed;inset:0}button{position:relative;z-index:9;font-size:20px}</style>
+<style>body{font-family:sans-serif;background:#123;color:#fff}#dice3d{position:fixed;inset:0}#dice3d canvas{width:100%!important;height:100%!important;display:block}button{position:relative;z-index:9;font-size:20px}</style>
 <button id="r">Roll 2d12</button><div id="dice3d"></div><p id="s">loading</p>
 <script type="module">
 import DiceBox from 'https://cdn.jsdelivr.net/npm/@3d-dice/dice-box@1.1.4/dist/dice-box.es.min.js';
-const box=new DiceBox({container:'#dice3d',assetPath:'/twilight-sword-champions/assets/',theme:'default',themeColor:'#0e7c86',scale:9});
+const box=new DiceBox({container:'#dice3d',assetPath:'/twilight-sword-champions/assets/',theme:'default',themeColor:'#0e7c86',scale:12});
 await box.init(); document.getElementById('s').textContent='ready';
 document.getElementById('r').onclick=async()=>{document.getElementById('s').textContent='rolling';const res=await box.roll('2d12@7,11');document.getElementById('s').textContent='done '+JSON.stringify(res);};
 </script>
