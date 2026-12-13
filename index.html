@@ -11,7 +11,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-K9j+22vCPWrqw7TorcI929XtXkcOQiOnURObrXNfVJs=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; manifest-src 'self'; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nl/UEIri/IPv/swdy4qO6P7mYD51kgKbSoiIZ7CqwVM=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; manifest-src 'self'; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -1335,6 +1335,63 @@ function changeHope(c, d) {
   c.hope += d; c.hopePeak = Math.max(c.hopePeak, c.hope); return c.hope;
 }
 
+
+/* ---------- medium bundle: active effects, camp, advancement ---------- */
+const CAMP_ACTIONS = [['cast', 'Cast spells'], ['cook', 'Cook / brew'], ['forage', 'Forage'], ['arrows', 'Produce arrows'], ['scout', 'Scout'], ['watch', 'Watch'], ['work', 'Work']];
+const campActionName = v => (CAMP_ACTIONS.find(a => a[0] === v) || ['', '—'])[1];
+// Book p.131: 3 of Safety/Shelter/Food = Rest, 2 = extra Short Rest, else none.
+// A guard who forgoes Rest grants Safety.
+function campQuality(cp) {
+  const safety = !!(cp.safety || cp.guardId), met = [safety, !!cp.shelter, !!cp.food].filter(Boolean).length;
+  return { safety, met, quality: met === 3 ? 'rest' : met === 2 ? 'short' : 'none',
+    label: met === 3 ? 'All 3 met: full Rest' : met === 2 ? '2 of 3 met: extra Short Rest only' : `Only ${met} met: no Rest` };
+}
+function effectLabel(x) {
+  return x.until === 'rounds' ? `${x.rounds} Round${x.rounds === 1 ? '' : 's'} left`
+    : x.until === 'fight' ? 'until the fight ends' : x.until === 'rest' ? 'until you Rest' : 'until time passes';
+}
+function addEffect(c, name, src, until, rounds, note) {
+  if (!Array.isArray(c.effects)) c.effects = [];
+  const ex = c.effects.find(x => x.name === name && x.src === src);
+  if (ex) { ex.until = until; ex.rounds = rounds; ex.note = note || ex.note; return ex; }
+  const x = { id: uid(), name: String(name || 'Effect').slice(0, 80), src: src || 'custom', until: until || 'time', rounds: rounds ?? null, note: String(note || '').slice(0, 200) };
+  c.effects.push(x); if (c.effects.length > 30) c.effects = c.effects.slice(-30);
+  return x;
+}
+function clearEffects(c, kinds) {
+  if (!Array.isArray(c.effects) || !c.effects.length) return [];
+  const gone = c.effects.filter(x => kinds.includes(x.until));
+  c.effects = c.effects.filter(x => !kinds.includes(x.until));
+  return gone;
+}
+// Tick round-based effects; returns expiry lines. Caller touches/logs.
+function tickEffects(c) {
+  const expired = [];
+  if (!Array.isArray(c.effects)) return expired;
+  c.effects = c.effects.filter(x => {
+    if (x.until !== 'rounds' || x.rounds === null) return true;
+    x.rounds--;
+    if (x.rounds <= 0) { expired.push(`${c.name || 'Champion'}: ${x.name} ended`); return false; }
+    return true;
+  });
+  return expired;
+}
+function spellDuration(sp) {
+  const d = String(sp.dur || '');
+  if (/instant|see text/i.test(d)) return null;
+  const m = d.match(/^(\d*)D(\d+) Rounds?$/i);
+  if (m) return { until: 'rounds', rounds: rollExpr(`${m[1] || 1}D${m[2]}`).sum };
+  const n = d.match(/^(\d+) Rounds?$/i);
+  if (n) return { until: 'rounds', rounds: parseInt(n[1]) };
+  return { until: 'time', rounds: null };
+}
+function trackSpellEffect(c, sp) {
+  const dur = spellDuration(sp);
+  if (!dur) return null;
+  return addEffect(c, sp.n, 'spell', dur.until, dur.rounds, sp.t);
+}
+const advSummary = c => ({ earned: advEarned(c), spent: advTaken(c), avail: advAvail(c), next: (advEarned(c) + 1) * 4 });
+
 /* ---------- Dice ---------- */
 function parseDice(expr) {
   const out = { dice: [], flat: 0 };
@@ -1565,7 +1622,7 @@ const bundle = (list, camps) => ({ app: 'twilight-sword-champions', version: SCH
    ============================================================ */
 const SCHEMA_VERSION = 2;
 const APP_VERSION = 'v2026.12.12';
-const APP_BUILD = 'pwa';
+const APP_BUILD = 'medium';
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const LIM = { name: 80, short: 120, text: 400, long: 20000, list: 200, log: 150 };
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -1657,6 +1714,7 @@ function blankChar() {
     equip: [], inv: [], zin: { green: 0, blue: 0, red: 0, silver: 0, gold: 0 }, ingr: [], mounts: [],
     status: blankStatus(), boon: false, hope: 1, hopePeak: 1, campaignId: null, localSession: 1, initiativeRoll: null,
     session: { key: '', boonUsed: false, lastHope: false }, used: {}, full: { food: false, potion: false }, shortRest: false, tempSlots: 0, log: [],
+    effects: [], advLog: [], reaction: null, campAction: '', campCheck: { safety: true, shelter: true, food: false, fire: true }, portraitRev: 0,
   };
 }
 const EQUIP_TYPES = ['M', 'R', 'S', 'I'];
@@ -1777,6 +1835,25 @@ function normalize(raw, rep) {
     ? { value: cInt(ir.value, 1, 12, null), combatKey: cStr(ir.combatKey, 80, '') } : null;
   if (c.initiativeRoll && (!c.initiativeRoll.value || !c.initiativeRoll.combatKey)) c.initiativeRoll = null;
   c.localSession = cInt(raw.localSession, 1, 99999, 1);
+  c.portraitRev = cInt(raw.portraitRev, 0, 999999, 0);
+  c.effects = cArr(raw.effects, rep, 'Active effects', 30).filter(isObj).map(x => ({
+    id: cId(x.id, null, '', seen), name: cStr(x.name, 80, 'Effect') || 'Effect',
+    src: cEnum(x.src, ['feat', 'spell', 'item', 'custom'], 'custom'),
+    until: cEnum(x.until, ['rounds', 'time', 'fight', 'rest'], 'time'),
+    rounds: x.rounds === null || x.rounds === undefined ? null : cInt(x.rounds, 0, 99, null),
+    note: cStr(x.note, 200, ''),
+  })).filter(x => x.until !== 'rounds' || (x.rounds !== null && x.rounds > 0));
+  c.advLog = cArr(raw.advLog, rep, 'Advancements', 60).filter(isObj).map(x => ({
+    atHope: cInt(x.atHope, 0, 999, 0), featId: FEATS[x.featId] ? x.featId : '', way: WAYS[x.way] ? x.way : '',
+  }));
+  const rx = isObj(raw.reaction) ? raw.reaction : null;
+  c.reaction = rx && typeof rx.attackId === 'string' && rx.attackId
+    ? { attackId: cStr(rx.attackId, 80, ''), choice: cEnum(rx.choice, ['parry', 'dodge', 'take'], 'take'),
+        roll: rx.roll === null || rx.roll === undefined ? null : cInt(rx.roll, 1, 12, null),
+        ok: cBool(rx.ok), net: cInt(rx.net, 0, 999, 0), at: cInt(rx.at, 0, 4102444800000, 0) } : null;
+  c.campAction = cEnum(raw.campAction, ['', 'cast', 'cook', 'forage', 'arrows', 'scout', 'watch', 'work'], '');
+  const cc = isObj(raw.campCheck) ? raw.campCheck : {};
+  c.campCheck = { safety: cc.safety === undefined ? true : cBool(cc.safety), shelter: cc.shelter === undefined ? true : cBool(cc.shelter), food: cBool(cc.food), fire: cc.fire === undefined ? true : cBool(cc.fire) };
   const se = isObj(raw.session) ? raw.session : {};
   c.session = { key: cStr(se.key, 80, '') || (c.campaignId ? '' : `solo:${c.localSession}`), boonUsed: cBool(se.boonUsed), lastHope: cBool(se.lastHope) };
   c.used = {};
@@ -1796,7 +1873,8 @@ function normalize(raw, rep) {
 
 /* ---------- campaigns ---------- */
 function blankCampaign(name) {
-  return { id: uid(), v: SCHEMA_VERSION, created: nowISO(), updated: nowISO(), name: name || 'New campaign', hope: 1, hopePeak: 1, session: 1, lastHopeSession: null, firstQuestDone: false, legend: false, scourge: { name: 'The Scourge', despair: 20, start: 20 }, regions: [], developments: [], tracks: [], countdowns: [], notes: '', log: [], gmNotes: {}, enemies: [], patrons: [], kokkoros: [], combat: { round: 0, turnId: null, key: null, acted: [], order: [] } };
+  return { id: uid(), v: SCHEMA_VERSION, created: nowISO(), updated: nowISO(), name: name || 'New campaign', hope: 1, hopePeak: 1, session: 1, lastHopeSession: null, firstQuestDone: false, legend: false, scourge: { name: 'The Scourge', despair: 20, start: 20 }, regions: [], developments: [], tracks: [], countdowns: [], notes: '', log: [], gmNotes: {}, enemies: [], patrons: [], kokkoros: [], combat: { round: 0, turnId: null, key: null, acted: [], order: [] }, pendingAttack: null,
+    camp: { safety: true, shelter: true, food: false, fire: true, guardId: null, actions: {}, done: {} } };
 }
 function normCampaign(raw, rep) {
   rep = rep || mkRep('');
@@ -1833,6 +1911,24 @@ function normCampaign(raw, rep) {
     order: cArr(cb.order, null, '', 80).filter(isObj).map(x => ({ id: cStr(x.id, 80, ''), kind: x.kind === 'enemy' ? 'enemy' : 'pc', init: x.init === null || x.init === undefined ? null : cInt(x.init, 1, 12, null) }))
       .filter(x => x.id && !cbSeen.has(x.kind + ':' + x.id) && cbSeen.add(x.kind + ':' + x.id)) };
   if (typeof cb.turnId === 'string' && k.combat.order.some(x => x.id === cb.turnId)) k.combat.turnId = cb.turnId;
+  const pa = isObj(raw.pendingAttack) ? raw.pendingAttack : null;
+  k.pendingAttack = pa && typeof pa.id === 'string' && pa.id ? {
+    id: cStr(pa.id, 80, ''), enemyId: cStr(pa.enemyId, 80, ''), enemyName: cStr(pa.enemyName, 80, 'Enemy') || 'Enemy',
+    actionName: cStr(pa.actionName, 60, 'Attack') || 'Attack', dmg: cInt(pa.dmg, 0, 999, 0),
+    note: cStr(pa.note, 200, ''), ignoreArmor: cBool(pa.ignoreArmor),
+    createdAt: cInt(pa.createdAt, 0, 4102444800000, 0), expiresAt: cInt(pa.expiresAt, 0, 4102444800000, 0),
+    targets: cArr(pa.targets, null, '', 20).filter(isObj).filter(t => typeof t.charId === 'string' && t.charId)
+      .map(t => ({ charId: cStr(t.charId, 80, ''), state: cEnum(t.state, ['waiting', 'resolved', 'cancelled', 'forced'], 'waiting') })),
+  } : null;
+  if (k.pendingAttack && !k.pendingAttack.targets.length) k.pendingAttack = null;
+  const cp = isObj(raw.camp) ? raw.camp : {};
+  k.camp = { safety: cp.safety === undefined ? true : cBool(cp.safety), shelter: cp.shelter === undefined ? true : cBool(cp.shelter),
+    food: cBool(cp.food), fire: cp.fire === undefined ? true : cBool(cp.fire),
+    guardId: typeof cp.guardId === 'string' && ID_RE.test(cp.guardId) ? cp.guardId : null, actions: {}, done: {} };
+  if (isObj(cp.actions)) Object.entries(cp.actions).slice(0, 40).forEach(([id, v]) => {
+    if (ID_RE.test(id) && ['cast', 'cook', 'forage', 'arrows', 'scout', 'watch', 'work'].includes(v)) k.camp.actions[id] = v;
+  });
+  if (isObj(cp.done)) Object.entries(cp.done).slice(0, 40).forEach(([id, v]) => { if (ID_RE.test(id) && cBool(v)) k.camp.done[id] = true; });
   k.log = cArr(raw.log, rep, 'Campaign log', 500).slice(0, 300).map(normLog).filter(Boolean);
   return k;
 }
@@ -2026,6 +2122,11 @@ function render() {
       $$(`[data-pulse="${key}"]`, app).forEach(el => el.classList.add(v > PREV_VALS[key] ? 'pulse-up' : 'pulse-down'));
   }
   Object.assign(PREV_VALS, pulseVals);
+  // Reaction prompt: pop once per pending attack on the target player's device.
+  if (!DLG && typeof myPending === 'function') {
+    const hit = myPending();
+    if (hit && ui.reactionSeen !== hit.pa.id) { ui.reactionSeen = hit.pa.id; setTimeout(() => { if (!DLG && myPending()) openReaction(); }, 350); }
+  }
   if (keep) {
     const sel = keep.kbind !== undefined ? `[data-kbind="${keep.kbind}"]` : keep.bind !== undefined ? `[data-bind="${keep.bind}"]` : keep.id ? '#' + keep.id : null;
     const el = sel && $(sel, app);
@@ -2091,7 +2192,7 @@ function sheetHTML(c) {
     <span class="sv" style="color:var(--stam)"><span>◆</span><span>${c.stamina.cur}/${maxS(c)}</span><small>Stamina</small></span>
     <span class="sv" style="color:var(--gold)">${IC.star}<span data-pulse="hope">${hopeOf(c)}</span><small>Hope</small></span>
   </div>`;
-  return sticky + `<div class="sheet" data-tab="${ui.tab}"><div class="col c1">${pBio(c)}${pEquip(c)}${pJournal(c)}</div><div class="col c2">${pVitals(c)}${pInv(c)}</div><div class="col c3">${pFeats(c)}${pCamp(c)}</div></div>`;
+  return sticky + reactionBannerHTML() + `<div class="sheet" data-tab="${ui.tab}"><div class="col c1">${pBio(c)}${pEquip(c)}${pJournal(c)}</div><div class="col c2">${pVitals(c)}${pInv(c)}</div><div class="col c3">${pFeats(c)}${pCamp(c)}</div></div>`;
 }
 function pBio(c) {
   const en = endure(c), k = kinOf(c);
@@ -2221,7 +2322,7 @@ function pInv(c) {
 function featCard(c, def, inst, kinFeat) {
   const used = !!c.used[def.id];
   const acts = [];
-  if (!kinFeat && def.cost) acts.push(`<button class="btn sm" data-act="feat-cost" data-id="${def.id}">Use: spend 1 ◆</button>`);
+  acts.push(`<button class="btn sm pri" data-act="feat-activate" data-id="${def.id}">Activate${def.cost ? ` (${def.cost} ◆)` : ''}</button>`);
   if (def.roll) acts.push(`<button class="btn sm pri" data-act="feat-roll" data-id="${def.id}">Roll ${ABIL[def.roll].n}</button>`);
   if (def.id === 'meditation') acts.push(`<button class="btn sm" data-act="meditate" ${used ? 'disabled' : ''}>Meditate: +1 ◆</button>`);
   if (def.uses && def.id !== 'meditation') acts.push(used ? `<button class="chip warn" data-act="feat-use" data-id="${def.id}" data-v="0" title="Resets on ${def.uses === 'short' ? 'a Rest or Short Rest' : 'a Rest'}">Used: tap to reset</button>` : `<button class="chip" data-act="feat-use" data-id="${def.id}" data-v="1">Mark as used</button>`);
@@ -2236,6 +2337,76 @@ function featCard(c, def, inst, kinFeat) {
   }
   return `<div class="feat"><div class="feat-h"><b>${esc(def.n)}</b>${choice}<span class="tag">${kinFeat ? 'Kin' : esc(WAYS[def.way].n)}</span></div><p>${esc(def.t)}</p>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</div>`;
 }
+
+function effectsHTML(c) {
+  const list = Array.isArray(c.effects) ? c.effects : [];
+  return `<div class="sub">Active effects</div>
+    ${list.length ? `<ul class="mlist">${list.map(x => `<li class="pcard"><span class="pname"><b>${esc(x.name)}</b> <span class="tag">${esc(x.src)}</span></span>
+      <span class="small muted pmeta">${esc(effectLabel(x))}${x.note ? ` · ${esc(x.note.slice(0, 90))}` : ''}</span>
+      <span class="pactions">${x.until === 'rounds' ? `<span class="qhp"><button class="btn sm ghost" data-act="effect-round" data-id="${esc(x.id)}" data-d="-1" aria-label="One round less for ${esc(x.name)}">−1r</button><button class="btn sm ghost" data-act="effect-round" data-id="${esc(x.id)}" data-d="1" aria-label="One round more for ${esc(x.name)}">+1r</button></span>` : ''}
+      <button class="btn sm ghost" data-act="effect-end" data-id="${esc(x.id)}">End</button></span></li>`).join('')}</ul>`
+    : '<p class="muted small" style="margin:0">No tracked effects. Activate a feat or cast a spell with a duration and it lands here.</p>'}
+    <div class="row" style="margin-top:6px"><button class="btn sm ghost" data-act="effect-add">${IC.plus} Track an effect</button></div>`;
+}
+function openActivate(id) {
+  const c = cur(), def = FEATS[id] || (kinOf(c).feat.id === id ? kinOf(c).feat : null);
+  if (!c || !def) return;
+  if (c.status.ko.on) { toast('You are K.O.'); return; }
+  const defCost = def.cost || 0;
+  const song = !!def.song;
+  const d = openDialog({ title: `Activate ${def.n}`, sub: def.way ? WAYS[def.way].title : 'Kin feat', body: `
+    <p style="margin-top:0">${esc(def.t)}</p>
+    ${song && !hasInstrument(c) ? '<p class="small" style="color:var(--bad)">You need an equipped musical instrument.</p>' : ''}
+    ${song && c.status.silence.on ? '<p class="small" style="color:var(--bad)">You are Silenced and can\'t sing.</p>' : ''}
+    <label class="f"><span>Stamina cost</span><input class="in" type="number" min="0" max="8" step="1" data-g="cost" value="${defCost}"></label>
+    <label class="f"><span>Track as an active effect</span><select class="in" data-g="until">
+      <option value="none">No — instant / passive</option>
+      <option value="rounds">For some Rounds</option>
+      <option value="fight" ${id === 'battlesong' || id === 'monsterhunter' ? 'selected' : ''}>Until the fight ends</option>
+      <option value="time">Until time passes</option>
+      <option value="rest">Until you Rest</option></select></label>
+    <label class="f"><span>Rounds (if Rounds)</span><input class="in" type="number" min="1" max="99" step="1" data-g="rounds" value="1"></label>
+    <label class="f"><span>Note (optional)</span><input class="in" data-g="note" maxlength="200" placeholder="Target, scope, reminder…"></label>
+    <p class="small muted">You have ${c.stamina.cur}/${maxS(c)} Stamina.${def.uses ? ` This feat resets on ${def.uses === 'short' ? 'a Rest or Short Rest' : 'a Rest'} and will be marked used.` : ''}</p>
+    <div class="dlg-f"><button class="btn ghost" data-close>Cancel</button>${def.roll ? '<button class="btn" data-r="roll">Activate &amp; roll</button>' : ''}<button class="btn pri" data-r="go">Activate</button></div>` });
+  const go = (andRoll) => {
+    const cost = clamp(parseInt($('[data-g="cost"]', d).value) || 0, 0, 8);
+    if (c.stamina.cur < cost) { toast(`Not enough Stamina: need ${cost}, have ${c.stamina.cur}`); return; }
+    c.stamina.cur -= cost;
+    const until = $('[data-g="until"]', d).value;
+    const rounds = clamp(parseInt($('[data-g="rounds"]', d).value) || 1, 1, 99);
+    const note = $('[data-g="note"]', d).value.trim();
+    if (until !== 'none') addEffect(c, def.n, 'feat', until, until === 'rounds' ? rounds : null, note || def.t);
+    if (def.uses) c.used[def.id] = true;
+    addLog(c, { kind: 'combat', title: def.n, text: `Activated${cost ? ` for ${cost} Stamina` : ''}${until !== 'none' ? ` (${until === 'rounds' ? rounds + ' Rounds' : effectLabel({ until })})` : ''}${note ? ` — ${note}` : ''}` });
+    touch(c); closeDialog(true); render();
+    toast(`${def.n} activated${cost ? ` (−${cost} ◆)` : ''}`);
+    if (andRoll && def.roll) ACT['feat-roll']({ dataset: { id: def.id } });
+  };
+  onR(d, 'go', () => go(false));
+  onR(d, 'roll', () => go(true));
+}
+function openEffectAdd() {
+  const c = cur(); if (!c) return;
+  const d = openDialog({ title: 'Track an effect', body: `
+    <label class="f"><span>Name</span><input class="in" data-g="name" maxlength="80" placeholder="Battle Song, Favor, Magic Armor…"></label>
+    <label class="f"><span>Duration</span><select class="in" data-g="until">
+      <option value="rounds">For some Rounds</option><option value="fight">Until the fight ends</option>
+      <option value="time" selected>Until time passes</option><option value="rest">Until you Rest</option></select></label>
+    <label class="f"><span>Rounds (if Rounds)</span><input class="in" type="number" min="1" max="99" step="1" data-g="rounds" value="1"></label>
+    <label class="f"><span>Note (optional)</span><input class="in" data-g="note" maxlength="200"></label>
+    <div class="dlg-f"><button class="btn ghost" data-close>Cancel</button><button class="btn pri" data-r="go">Track</button></div>` });
+  onR(d, 'go', () => {
+    const name = $('[data-g="name"]', d).value.trim();
+    if (!name) { toast('Give the effect a name'); return; }
+    const until = $('[data-g="until"]', d).value;
+    const rounds = clamp(parseInt($('[data-g="rounds"]', d).value) || 1, 1, 99);
+    addEffect(c, name, 'custom', until, until === 'rounds' ? rounds : null, $('[data-g="note"]', d).value.trim());
+    addLog(c, { kind: 'note', title: name, text: `Effect tracked (${until === 'rounds' ? rounds + ' Rounds' : effectLabel({ until })})` });
+    touch(c); closeDialog(true); render(); toast(`${name} tracked`);
+  });
+}
+
 function pFeats(c) {
   const av = advAvail(c);
   const next = (advEarned(c) + 1) * 4;
@@ -2245,11 +2416,12 @@ function pFeats(c) {
     return `<div class="feat"><div class="spell-h"><span class="gem ${s.exp ? 'exp' : ''}" title="${s.exp ? 'Expended' : 'Ready'}"></span><b>${esc(sp.n)}</b><span class="tag" style="margin-left:auto">${sp.cat === 'common' ? 'Common' : sp.cat === 'arcane' ? 'Arcane' : 'Blessing'}</span></div>
       <div class="spell-meta"><span class="tag">${sp.roll ? `Roll ${ABIL[sp.roll].n} ≤ ${A(c, sp.roll)}` : 'No roll'}</span><span class="tag">${esc(sp.range)}</span><span class="tag">${esc(sp.dur)}</span>${c.prepared === s.id && has(c, 'prepared') ? '<span class="tag">Prepared</span>' : ''}</div>
       <p>${esc(sp.t)}</p>
-      <div class="acts"><button class="btn sm pri" data-act="cast" data-id="${s.id}">${s.exp ? 'Cast (1 ◆)' : 'Cast'}</button><button class="btn sm ghost" data-act="spell-exp" data-id="${s.id}">${s.exp ? 'Mark ready' : 'Mark expended'}</button></div></div>`;
+      <div class="acts"><button class="btn sm pri" data-act="cast" data-id="${s.id}">${s.exp ? 'Cast (1 ◆)' : 'Cast'}</button><button class="btn sm ghost" data-act="spell-track" data-id="${s.id}">Track effect</button><button class="btn sm ghost" data-act="spell-exp" data-id="${s.id}">${s.exp ? 'Mark ready' : 'Mark expended'}</button></div></div>`;
   }).join('');
   const needSpells = arcK < arcN || blsK < blsN;
   return `<section class="panel" id="p-feats" data-t="feats"><h2 class="ph">Feats and Spells</h2>
-    ${av ? `<div class="adv-banner"><span><b>Advancement ready.</b> Hope reached ${advEarned(c) * 4}: take a new feat.</span><button class="btn sm pri" data-act="advance">Choose feat</button></div>` : ''}
+    ${av ? `<div class="adv-banner"><span><b>Advancement ready.</b> Hope reached ${advEarned(c) * 4}: take a new feat. (${advSummary(c).spent} taken, ${av} available; next at Hope ${advSummary(c).next}.)</span><button class="btn sm pri" data-act="advance">Start Advancement</button></div>` : `<p class="small muted" style="margin:0 0 8px">Advancements: ${advSummary(c).spent} taken of ${advSummary(c).earned} earned. Next at Hope ${advSummary(c).next}.</p>`}
+    ${effectsHTML(c)}
     ${featCard(c, kinOf(c).feat, null, true)}
     ${c.feats.map(f => featCard(c, FEATS[f.id], f, false)).join('')}
     ${!c.feats.length ? '<p class="muted">No Way feats yet.</p>' : ''}
@@ -2612,6 +2784,7 @@ function openCast(id) {
     if (res.crit) { ks.exp = origExp; if (cost && !refunded) { c.stamina.cur += 1; refunded = true; } api.note(`Critical: ${sp.n} isn't expended${cost ? ' and you get the Stamina back' : ''}.`); }
     else if (prepFree) { ks.exp = origExp; c.used.prepared = true; api.note('Prepared spell: not expended this time.'); }
     else ks.exp = true;
+    if (res.ok) { const fx = trackSpellEffect(c, sp); if (fx) api.note(`Tracked: <b>${esc(sp.n)}</b> (${esc(effectLabel(fx))}). End it from Active effects.`); }
     touch(c); render();
     spellEffects(sp, res, api);
   };
@@ -2649,6 +2822,7 @@ function openItemCast(uid, sid) {
     const out = $('.roll-out', d); out.classList.remove('hidden');
     $('.verdict', out).className = 'verdict ok pop'; $('.verdict', out).innerHTML = `${esc(sp.n)}<small>The spell takes effect.</small>`;
     addLog(c, { kind: 'magic', title: `Cast ${sp.n}`, text: `From ${o.n}${cost ? ', 1 Stamina' : ', free'}`, tone: 'ok' });
+    const fx = trackSpellEffect(c, sp); if (fx) toast(`${sp.n} tracked (${effectLabel(fx)})`);
     touch(c); render();
     spellEffects(sp, { ok: true, crit: false }, makeApi(d, out));
   });
@@ -3308,6 +3482,9 @@ function pCamp(c) {
   const btn = (act, icon, l, s, extra = '') => `<button class="act" data-act="${act}" ${extra}>${icon}<b>${l}</b><small>${s}</small></button>`;
   return `<section class="panel" id="p-camp" data-t="camp"><h2 class="ph">Camp and Crafting</h2>
     <p class="small muted" style="margin:-4px 0 10px;text-align:center">At camp, each Champion takes one camp action.</p>
+    <label class="f" style="margin-top:0"><span>My camp action</span><select class="in" data-campact>
+      <option value="">Not chosen</option>${CAMP_ACTIONS.map(([v, l]) => `<option value="${v}" ${c.campAction === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <p class="small muted" style="margin:0 0 10px">Camp checklist (Safety / Shelter / Food): ${esc(campQuality(c.campCheck || {}).label)}. Set it in Make camp; your GM tracks the party checklist on the campaign screen.</p>
     <div class="acts-grid">
       ${btn('camp-make', IC.tent, 'Make camp', 'Meal and Rest')}
       ${btn('forage', IC.leaf, 'Forage', 'Find food')}
@@ -3329,7 +3506,7 @@ function pCamp(c) {
 
 /* ---------- Foraging ---------- */
 function openForage() {
-  const c = cur(); let src = 'mush', threat = 1, killed = 1, meatMode = 'hunt', useShort = false;
+  const c = cur(); let src = 'mush', threat = 1, killed = 1, meatMode = 'hunt', useShort = false, keepFind = true;
   const d = openDialog({ title: 'Forage', sub: 'Choose where you search', body: '<div class="fgb"></div>' });
   const b = $('.fgb', d);
   function draw() {
@@ -3340,7 +3517,8 @@ function openForage() {
         <div class="row between" style="margin-top:8px"><span>Monsters of that kind defeated</span>${stepperHTML('kl', killed)}</div>` : ''}
       ${F.needs && !invHas(c, /fishing rod/i) ? `<p class="small" style="color:var(--bad)">You need a ${F.needs} in your pack.</p>` : ''}
       <label class="check"><input type="checkbox" data-r="sr" ${useShort ? 'checked' : ''}><span>Forage instead of my Short Rest<br><span class="small muted">Outside camp, foraging takes the place of a Short Rest.</span></span></label>
-      <div class="dlg-f"><button class="btn pri" data-r="go">${IC.dice} Roll ${ABIL[F.abil].n}</button></div>`;
+      <label class="check"><input type="checkbox" data-r="keep" ${keepFind ? 'checked' : ''}><span>Add finds to my ingredients</span></label>
+      <div class="dlg-f"><button class="btn pri" data-r="go" ${F.needs && !invHas(c, /fishing rod/i) ? 'disabled' : ''}>${IC.dice} Roll ${ABIL[F.abil].n}</button></div>`;
   }
   draw();
   onR(d, 'src', t => { src = t.dataset.k; draw(); });
@@ -3348,6 +3526,7 @@ function openForage() {
   onR(d, 'th', t => { threat = +t.dataset.v; draw(); });
   onR(d, 'kl', t => { killed = clamp(killed + +t.dataset.d, 1, 30); draw(); });
   onR(d, 'sr', t => { useShort = t.checked; });
+  onR(d, 'keep', t => { keepFind = t.checked; });
   onR(d, 'go', () => {
     const F = FORAGE[src];
     if (useShort) { c.shortRest = true; touch(c); }
@@ -3359,7 +3538,7 @@ function openForage() {
         if (res.ko) return;
         if (res.cf) { api.note('<b>Critical failure:</b> you attract Monsters or other trouble.'); return; }
         if (!res.ok) { api.note('You come back empty-handed.'); return; }
-        forageFind(api.host(), api.d, src, { threat, killed, meatMode, rolls: res.crit ? 2 : 1 });
+        forageFind(api.host(), api.d, src, { threat, killed, meatMode, keep: keepFind, rolls: res.crit ? 2 : 1 });
       },
     });
   });
@@ -3381,11 +3560,11 @@ function forageFind(host, d, src, o) {
       await spin(wrap, [{ max: die, val: tr }].concat(q.dice));
       const ref = ING_BY[name.toLowerCase()];
       $('.total', wrap).innerHTML = `<b style="font-size:1.5rem">${q.sum} × ${esc(name)}</b><small>${esc(ref ? ingInfo(ref) : '')}</small>`;
-      addIngr(c, name, q.sum);
+      if (o.keep !== false) addIngr(c, name, q.sum);
       found.push(`${q.sum} ${name}`);
     }
-    campLogC(c, `<b>Foraged</b>: ${esc(found.join(', '))}`); touch(c); render();
-    toast(`Added ${found.join(' and ')}`);
+    campLogC(c, `<b>Foraged</b>: ${esc(found.join(', '))}${o.keep === false ? ' (left behind)' : ''}`); touch(c); render();
+    toast(o.keep === false ? `Found ${found.join(' and ')} (not kept)` : `Added ${found.join(' and ')}`);
   });
 }
 
@@ -3551,7 +3730,8 @@ function mishap(host, d) {
 
 /* ---------- Camp ---------- */
 function openCamp() {
-  const c = cur(); let safety = true, shelter = true, fire = true, meal = '';
+  const c = cur(); const cc0 = c.campCheck || { safety: true, shelter: true, food: false, fire: true };
+  let safety = !!cc0.safety, shelter = !!cc0.shelter, fire = cc0.fire !== false, meal = cc0.food ? 'free' : '';
   const d = openDialog({ title: 'Make camp', sub: 'A good night\'s Rest needs safety, shelter and food', body: '<div class="mb"></div>' });
   const b = $('.mb', d);
   const foods = () => c.inv.filter(i => i.qty > 0 && (i.kind === 'food' || /ration/i.test(i.n)));
@@ -3575,7 +3755,8 @@ function openCamp() {
   onR(d, 'safe', t => { safety = t.checked; draw(); });
   onR(d, 'shel', t => { shelter = t.checked; draw(); });
   onR(d, 'fire', t => { fire = t.checked; if (!fire && meal.startsWith('g:')) meal = ''; draw(); });
-  const eat = () => {
+  const saveCheck = () => { c.campCheck = { safety, shelter, food: !!meal, fire }; touch(c); };
+  const eat = () => { saveCheck();
     if (meal.startsWith('i:')) { const it = c.inv.find(i => i.uid === meal.slice(2)); if (it) { it.qty -= 1; if (it.qty <= 0) c.inv = c.inv.filter(x => x !== it); campLogC(c, `Ate <b>${esc(it.n)}</b> as a meal`); } }
     else if (meal.startsWith('g:')) { const it = c.ingr.find(i => i.uid === meal.slice(2)); if (it) { it.qty -= 1; c.ingr = c.ingr.filter(i => i.qty > 0); campLogC(c, `Cooked <b>${esc(it.n)}</b> over the fire as a meal`); } }
     touch(c); render();
@@ -3849,7 +4030,7 @@ function withDevs(k, fn) {
   fresh.forEach(d => { d.fired = true; });
   fresh.forEach(d => campLog(k, { kind: 'system', title: 'Development', text: `${devLabel(k, d)}: ${d.text}` }));
   if (fresh.length) toast(`Development: ${fresh[0].text}${fresh.length > 1 ? ` (+${fresh.length - 1} more)` : ''}`);
-  if (Math.floor(k.hopePeak / 4) > adv0) toast('The party earned an Advancement. Every Champion can choose a new feat.');
+  if (Math.floor(k.hopePeak / 4) > adv0) { campLog(k, { kind: 'hope', title: 'Advancement', text: `Hope reached ${k.hopePeak}: every Champion can take an Advancement (Party list → Advance).` }); toast('Advancement earned! Party list → Advance for each Champion.'); }
 }
 function setHope(k, v) { k.hope = v; k.hopePeak = Math.max(k.hopePeak, k.hope); }
 function lowerRegion(k, r, n) {
@@ -3883,11 +4064,70 @@ function campBar(k) {
 }
 function campHTML(k) {
   const ro = !canEditCamp(k);
-  return `${ro ? '<div class="alert" role="status">Player view: campaign info is GM-only. Changes from your GM appear here live.</div>' : ''}<div class="sheet camp" data-tab="${ui.ctab}">
-    <div class="col">${kParty(k)}${kCombat(k)}${kTracks(k)}</div>
+  return `${reactionBannerHTML()}${ro ? '<div class="alert" role="status">Player view: campaign info is GM-only. Changes from your GM appear here live.</div>' : ''}<div class="sheet camp" data-tab="${ui.ctab}">
+    <div class="col">${kParty(k)}${kCombat(k)}${kCamp(k)}${kTracks(k)}</div>
     <div class="col">${kLands(k)}${kDevs(k)}${kWorld(k)}</div>
     <div class="col">${kEnemies(k)}${kGen(k)}${kCountdowns(k)}${kNotes(k)}</div></div>`;
 }
+
+function campOf2(k) {
+  if (!k.camp || typeof k.camp !== 'object') k.camp = { safety: true, shelter: true, food: false, fire: true, guardId: null, actions: {}, done: {} };
+  if (!k.camp.actions) k.camp.actions = {};
+  if (!k.camp.done) k.camp.done = {};
+  return k.camp;
+}
+function kCamp(k) {
+  const cp = campOf2(k), gm = canEditCamp(k), q = campQuality(cp), m = members(k);
+  const chk = (key, label, sub) => `<label class="check"><input type="checkbox" data-kcamp="${key}" ${cp[key] ? 'checked' : ''} ${gm ? '' : 'disabled'}><span><b>${label}</b><br><span class="small muted">${sub}</span></span></label>`;
+  return `<section class="panel" data-t="party"><h2 class="ph">Camp</h2>
+    <p class="small muted" style="margin-top:0">Safety, Shelter and Food decide the night: 3 = Rest, 2 = extra Short Rest, fewer = no Rest. Each Champion takes one camp action.</p>
+    ${chk('safety', 'Safety', 'Out of danger, no Monsters within Far')}
+    ${chk('shelter', 'Shelter', 'Safe from HOT, COLD or STORM')}
+    ${chk('food', 'Food', 'Everyone eats a meal (campfire turns one ingredient into a meal)')}
+    ${chk('fire', 'Campfire', 'Needed to cook, brew and turn ingredients into meals')}
+    <label class="f"><span>Stand guard all night (forgoes Rest, grants Safety)</span>
+      <select class="in" data-kcamp-guard ${gm ? '' : 'disabled'}><option value="">Nobody</option>
+      ${m.map(c => `<option value="${esc(c.id)}" ${cp.guardId === c.id ? 'selected' : ''}>${esc(c.name || 'Unnamed')}</option>`).join('')}</select></label>
+    <div class="alert ${q.quality === 'rest' ? 'ok' : ''}">${esc(q.label)}${cp.guardId ? ` — guard: ${esc((m.find(c => c.id === cp.guardId) || {}).name || 'Champion')}` : ''}</div>
+    <div class="sub">Camp actions</div>
+    ${m.length ? `<ul class="mlist">${m.map(c => {
+      const act = cp.actions[c.id] || c.campAction || '';
+      return `<li class="pcard"><span class="pname"><b>${esc(c.name || 'Unnamed')}</b>${c._remote ? ' <span class="tag">Player</span>' : ''}</span>
+      <span class="pactions"><select class="in" style="width:auto;min-height:34px;padding:3px 6px" data-kcamp-act="${esc(c.id)}" ${gm ? '' : 'disabled'} aria-label="Camp action for ${esc(c.name || 'Champion')}">
+        <option value="">No action</option>${CAMP_ACTIONS.map(([v, l]) => `<option value="${v}" ${act === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <label class="check" style="margin:0"><input type="checkbox" data-kcamp-done="${esc(c.id)}" ${cp.done[c.id] ? 'checked' : ''} ${gm ? '' : 'disabled'}><span>Done</span></label>
+      ${c._remote ? '' : `<button class="btn sm ghost" data-act="camp-goto" data-id="${esc(c.id)}">Open camp tab</button>`}</span></li>`;
+    }).join('')}</ul>` : '<p class="muted small">No Champions in this campaign yet.</p>'}
+    ${gm ? `<div class="row" style="flex-wrap:wrap"><button class="btn sm pri" data-act="k-camp-log">Log camp &amp; actions</button>
+      <button class="btn sm ghost" data-act="k-camp-clear">Clear assignments</button></div>`
+      : '<p class="small muted">Your GM sets the checklist and assignments; do your camp action from your sheet\'s Camp tab (forage tables, watch, scout, arrows, cook, cast).</p>'}
+  </section>`;
+}
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset) return;
+  const k = curCamp();
+  if (t.dataset.kcamp !== undefined && k && canEditCamp(k)) {
+    campOf2(k)[t.dataset.kcamp] = t.checked; touchCamp(k); render(); return;
+  }
+  if (t.dataset.kcampGuard !== undefined && k && canEditCamp(k)) {
+    campOf2(k).guardId = t.value || null; touchCamp(k); render(); return;
+  }
+  if (t.dataset.kcampAct !== undefined && k && canEditCamp(k)) {
+    const cp = campOf2(k);
+    if (t.value) cp.actions[t.dataset.kcampAct] = t.value; else delete cp.actions[t.dataset.kcampAct];
+    touchCamp(k); render(); return;
+  }
+  if (t.dataset.kcampDone !== undefined && k && canEditCamp(k)) {
+    const cp = campOf2(k);
+    if (t.checked) cp.done[t.dataset.kcampDone] = true; else delete cp.done[t.dataset.kcampDone];
+    touchCamp(k); render(); return;
+  }
+  if (t.dataset.campact !== undefined) {
+    const c = cur(); if (!c) return;
+    c.campAction = t.value; touch(c); render();
+  }
+});
+
 function kParty(k) {
   const m = members(k), adv = Math.floor(k.hopePeak / 4), next = (adv + 1) * 4, lh = k.lastHopeSession === k.session;
   return `<section class="panel accent" data-t="party"><h2 class="ph">Party</h2>
@@ -3910,9 +4150,10 @@ function kParty(k) {
       <span class="small muted pmeta">${c.playerName ? `played by <b>${esc(c.playerName)}</b> · ` : ''}${esc(kinOf(c).n)}, ${esc(wayTitle(c))}</span>
       <span class="pstats"><span style="color:var(--heart)">${IC.heart} ${c.hearts.cur}/${mh}</span><span class="hbar ${pct <= 30 ? 'low' : ''}" role="img" aria-label="Hearts ${c.hearts.cur} of ${mh}"><i style="width:${pct}%"></i></span>
       <span style="color:var(--stam)">◆ ${c.stamina.cur}/${maxS(c)}</span>
-      ${c.boon ? `<span class="tag">${sess(c).boonUsed ? 'Boon (used one)' : 'Boon'}</span>` : ''}${advAvail(c) > 0 ? '<span class="tag">Advancement</span>' : ''}
+      ${c.boon ? `<span class="tag">${sess(c).boonUsed ? 'Boon (used one)' : 'Boon'}</span>` : ''}${advAvail(c) > 0 ? `<span class="tag">Advancement ready (${advAvail(c)})</span>` : ''}
       ${sts.map(x => `<span class="stchip" style="--sc:${x.c}">${x.n}${c.status[x.k].rounds ? ` ${c.status[x.k].rounds}r` : ''}</span>`).join('')}</span>
       <span class="pactions">${c._remote ? '' : `<span class="qhp" role="group" aria-label="Quick Hearts for ${esc(c.name || 'Champion')}">${[-5,-1,1,5].map(d => `<button class="btn sm ghost" data-act="party-hp" data-id="${esc(c.id)}" data-d="${d}" aria-label="${d < 0 ? 'Damage' : 'Heal'} ${esc(c.name || 'Champion')} ${Math.abs(d)}">${d > 0 ? '+' + d : d}</button>`).join('')}</span>`}
+      ${advAvail(c) > 0 && !c._remote ? `<button class="btn sm pri" data-act="advance-for" data-id="${esc(c.id)}">Advance</button>` : ''}
       ${canEditCamp(k) ? `<button class="btn sm ghost" data-act="k-gmnote" data-id="${esc(c.id)}">${GmNotes.get(k.id, c.id) ? 'GM note' : '+ GM note'}</button>` : ''}
       ${canEditCamp(k) && GmNotes.get(k.id, c.id) ? `<span class="small muted">GM: ${esc(GmNotes.get(k.id, c.id))}</span>` : ''}</span>
       ${c._remote ? '' : `<button class="ib sm" data-act="k-unlink" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name || 'Unnamed')} from the campaign">${IC.x}</button>`}</li>`; }).join('')}</ul>`
@@ -4291,6 +4532,8 @@ function tickAllStatus(k) {
   members(k).filter(c => !c._remote).forEach(c => {
     let changed = false;
     STATUS.forEach(st => { const v = c.status[st.k]; if (v.on && v.rounds > 0) { v.rounds--; changed = true; if (v.rounds <= 0) { v.on = false; expired.push(`${c.name || 'Champion'}: ${st.n} wore off`); } } });
+    const fx = tickEffects(c);
+    if (fx.length) { expired.push(...fx); changed = true; }
     if (changed) touch(c);
   });
   if (expired.length) campLog(k, { kind: 'system', title: 'Status effects', text: expired.join('; ') });
@@ -4351,6 +4594,7 @@ function kCombat(k) {
       : '<p class="small muted">Your GM runs the turn order; it updates live.</p>'}` 
     : `<div class="empty-state"><p>No fight running. Add enemies, then start combat — enemies roll, and each Champion rolls their own initiative.</p>
        <div class="row"><button class="btn pri" data-act="k-combat-start">Start combat</button></div></div>`}
+    ${pendingAttackHTML(k)}
   </section>`;
 }
 document.addEventListener('change', e => {
@@ -4362,6 +4606,31 @@ document.addEventListener('change', e => {
   x.init = t.value === '' ? null : clamp(parseInt(t.value) || 1, 1, 12);
   sortCombat(k); fixTurn(k); touchCamp(k); render();
 });
+function reactionMods(c, choice) {
+  const mods = [];
+  if (choice === 'parry') {
+    const def = c.equip.find(e => e.tags.includes('defensive') && !e.broken);
+    if (def) mods.push({ l: `Defensive (${def.n})`, v: 1 });
+  }
+  if (choice === 'dodge' && kinOf(c).dodge) mods.push({ l: 'Catfolk', v: 1 });
+  if (has(c, 'monsterhunter')) mods.push({ l: 'Hunted Monster', v: 1 });
+  return mods;
+}
+const reactionTarget = (c, choice) => clamp(A(c, choice === 'parry' ? 'STR' : 'AGL') + reactionMods(c, choice).reduce((s, m) => s + m.v, 0), 1, 12);
+const canParry = (c, ranged) => c.equip.some(e => !e.broken && (ranged ? e.type === 'S' : ((e.type === 'M' && !e.tags.includes('small')) || e.type === 'S')));
+const looksRanged = note => /ranged|throw|shot|shoot|arrow|far/i.test(note || '');
+// Apply net damage to an own-device Champion; returns a log line.
+function hurtChampion(c, net, srcLabel, armorAbsorbed) {
+  const t = Math.min(c.hearts.temp, net); c.hearts.temp -= t;
+  const before = c.hearts.cur; c.hearts.cur -= (net - t);
+  let extra = '';
+  if (!c.status.wound.on && c.hearts.cur <= 0) c.status.wound = { on: true, rounds: 0 };
+  if (c.hearts.cur <= 0 && -c.hearts.cur > A(c, 'WIL')) { c.status.ko = { on: true, rounds: 0 }; extra = ' K.O.!'; }
+  else if (c.hearts.cur <= 0) extra = ' Will roll to hang on.';
+  addLog(c, { kind: 'combat', title: srcLabel, text: `Took ${net}${armorAbsorbed ? ` (Armor absorbed ${armorAbsorbed})` : ''}. Hearts ${before} → ${c.hearts.cur}.${extra}` });
+  touch(c);
+  return `${c.name || 'Champion'} takes ${net}, Hearts ${before} → ${c.hearts.cur}.${extra}`;
+}
 function rollEnemyAction(k, e) {
   const die = e.actions.length <= 4 ? 4 : 6;
   const idx = Math.min(e.actions.length - 1, rnd(die) - 1);
@@ -4376,34 +4645,134 @@ function rollEnemyAction(k, e) {
     touchCamp(k); render(); toast(`${e.name}: ${text}`); return;
   }
   const ignoreArmor = /ignore/i.test(a.note || '') && /armor/i.test(a.note || '');
-  const d = openDialog({ title: `${e.name} — ${a.name}`, body: `
+  const ranged = looksRanged(a.note);
+  const d = openDialog({ title: `${e.name} — ${a.name}`, wide: true, body: `
     <p style="margin-top:0">${esc(text)}</p>
-    <p class="small muted">Target can parry (Strength) or dodge (Agility) after seeing this damage. Apply only if it lands.</p>
-    <label class="f"><span>Target Champion</span><select class="in" data-g="target">${party.map(c => `<option value="${esc(c.id)}">${esc(c.name || 'Unnamed')} — Hearts ${c.hearts.cur}/${maxH(c)}, Armor ${c.armor.value}${c._remote ? ' (player applies)' : ''}</option>`).join('')}</select></label>
-    <label class="check"><input type="checkbox" data-g="armor" ${ignoreArmor ? '' : 'checked'}><span>Subtract target Armor${ignoreArmor ? ' (this action ignores Armor)' : ''}</span></label>
+    <p class="small muted">Pick one or more targets. Champions on this device choose a reaction here; remote players get a parry/dodge prompt on their own screen and apply the result themselves.</p>
+    <div class="row"><button class="btn sm" data-r="all">All party</button><button class="btn sm ghost" data-r="none">None</button></div>
+    <div class="list-pick" style="margin-top:8px">${party.map((c, i) => `<label class="pick" style="cursor:pointer"><span><b>${esc(c.name || 'Unnamed')}</b>${c._remote ? ' <span class="tag">Player — gets prompt</span>' : ''}
+      <small>Hearts ${c.hearts.cur}/${maxH(c)}, Armor ${c.armor.value}${c._remote ? '' : ` · Parry ≤${reactionTarget(c, 'parry')}${canParry(c, ranged) ? '' : ' (nothing to parry with' + (ranged ? ' vs ranged — shield only' : '') + ')'}, Dodge ≤${reactionTarget(c, 'dodge')}`}</small></span>
+      <span class="row" style="flex-wrap:nowrap;gap:6px">${c._remote ? '' : `<select class="in" style="width:auto;min-height:34px;padding:3px 6px" data-g="react:${esc(c.id)}" aria-label="Reaction for ${esc(c.name || 'Champion')}">
+        <option value="take">Take hit</option><option value="parry" ${canParry(c, ranged) ? '' : 'disabled'}>Parry (STR)</option><option value="dodge">Dodge (AGL)</option></select>`}
+      <input type="checkbox" data-g="target" value="${esc(c.id)}" ${i === 0 ? 'checked' : ''} aria-label="Target ${esc(c.name || 'Champion')}"></span></label>`).join('')}</div>
+    <label class="check"><input type="checkbox" data-g="armor" ${ignoreArmor ? '' : 'checked'}><span>Subtract Armor${ignoreArmor ? ' (this action ignores Armor)' : ''}</span></label>
     <div class="dlg-f"><button class="btn ghost" data-r="reroll">Reroll action</button><button class="btn" data-r="log">Log only</button><button class="btn pri" data-r="apply">Apply damage</button></div>` });
+  const chosen = () => party.filter(c => { const box = [...d.querySelectorAll('[data-g="target"]')].find(x => x.value === c.id); return box && box.checked; });
+  onR(d, 'all', () => d.querySelectorAll('[data-g="target"]').forEach(x => (x.checked = true)));
+  onR(d, 'none', () => d.querySelectorAll('[data-g="target"]').forEach(x => (x.checked = false)));
   onR(d, 'reroll', () => { closeDialog(true); rollEnemyAction(k, e); });
   onR(d, 'log', () => { campLog(k, { kind: 'roll', title: e.name, text, tone: 'no' }); touchCamp(k); closeDialog(true); render(); });
   onR(d, 'apply', () => {
-    const c = party.find(x => x.id === $('[data-g="target"]', d).value) || party[0];
+    const targets = chosen();
+    if (!targets.length) { toast('Pick at least one target'); return; }
     const useArmor = $('[data-g="armor"]', d).checked;
-    const net = Math.max(0, dmg - (useArmor ? (+c.armor.value || 0) : 0));
-    let extra = '';
-    if (c._remote) {
-      extra = `${c.name || 'Champion'} takes ${net} damage${useArmor && c.armor.value ? ` (Armor absorbed ${Math.min(dmg, c.armor.value)})` : ''} — apply on their sheet.`;
-    } else {
-      const t = Math.min(c.hearts.temp, net); c.hearts.temp -= t;
-      const before = c.hearts.cur; c.hearts.cur -= (net - t);
-      if (!c.status.wound.on && c.hearts.cur <= 0) c.status.wound = { on: true, rounds: 0 };
-      if (c.hearts.cur <= 0 && -c.hearts.cur > A(c, 'WIL')) { c.status.ko = { on: true, rounds: 0 }; extra = `${c.name || 'Champion'} is K.O.!`; }
-      else if (c.hearts.cur <= 0) extra = `${c.name || 'Champion'} at ${c.hearts.cur} Hearts — Will roll to hang on.`;
-      addLog(c, `<b>${esc(e.name)}: ${esc(a.name)}</b>: took ${net}${useArmor && c.armor.value ? ` (ARMOR ${c.armor.value} absorbed ${Math.min(dmg, c.armor.value)})` : ''}. Hearts ${before} → ${c.hearts.cur}`);
-      touch(c);
-      extra = `${c.name || 'Champion'} takes ${net}, Hearts ${before} → ${c.hearts.cur}. ${extra}`;
+    const lines = [], remote = [];
+    targets.forEach(c => {
+      const absorbed = useArmor ? Math.min(dmg, +c.armor.value || 0) : 0;
+      const net = Math.max(0, dmg - absorbed);
+      if (c._remote) { remote.push(c); lines.push(`${c.name || 'Champion'}: reaction prompt sent (${net} damage if it lands)`); return; }
+      const sel = [...d.querySelectorAll('select[data-g]')].find(x => x.dataset.g === 'react:' + c.id);
+      const choice = sel ? sel.value : 'take';
+      if (choice === 'parry' || choice === 'dodge') {
+        const roll = rnd(12), tgt = reactionTarget(c, choice), ok = roll === 1 || (roll !== 12 && roll <= tgt);
+        addLog(c, { kind: 'combat', title: choice === 'parry' ? 'Parry' : 'Dodge', text: `${e.name} ${a.name}: rolled ${roll} vs ${tgt} — ${ok ? 'avoided' : 'hit'}`, roll: { dice: [roll], kept: roll, tgt, edge: 0 } });
+        if (ok) { touch(c); lines.push(`${c.name || 'Champion'} ${choice === 'parry' ? 'parries' : 'dodges'} (${roll}≤${tgt})`); return; }
+        lines.push(`${c.name || 'Champion'} fails to ${choice} (${roll}>${tgt}). ` + hurtChampion(c, net, `${e.name}: ${a.name}`, absorbed));
+        return;
+      }
+      lines.push(hurtChampion(c, net, `${e.name}: ${a.name}`, absorbed));
+    });
+    if (remote.length) {
+      k.pendingAttack = { id: uid(), enemyId: e.id, enemyName: e.name, actionName: a.name, dmg, note: a.note || '',
+        ignoreArmor: !useArmor, createdAt: Date.now(), expiresAt: Date.now() + 5 * 60 * 1000,
+        targets: remote.map(c => ({ charId: c.id, state: 'waiting' })) };
     }
-    campLog(k, { kind: 'roll', title: e.name, text: `${text}. ${extra}`, tone: 'no' });
-    touchCamp(k); closeDialog(true); render(); toast(extra);
+    campLog(k, { kind: 'roll', title: e.name, text: `${text}. ${lines.join('; ')}`, tone: 'no' });
+    touchCamp(k); closeDialog(true); render(); toast(lines.join(' · '));
   });
+}
+// Player side: a pending attack targeting one of my Champions.
+const myPending = () => S.campaigns.map(k => ({ k, pa: k.pendingAttack }))
+  .find(({ pa }) => pa && pa.targets.some(t => t.state === 'waiting' && S.chars.some(c => c.id === t.charId && !c._remote))) || null;
+function reactionBannerHTML() {
+  const hit = myPending(); if (!hit) return '';
+  const { k, pa } = hit;
+  const c = S.chars.find(x => pa.targets.some(t => t.charId === x.id && t.state === 'waiting'));
+  return `<div class="alert" role="alert" style="margin:10px 0"><b>${esc(pa.enemyName)} — ${esc(pa.actionName)}</b> is coming at ${esc(c ? c.name || 'your Champion' : 'your Champion')} for ${pa.dmg} damage${pa.ignoreArmor ? ' (ignores Armor)' : ''}.
+    <div class="row" style="margin-top:6px"><button class="btn pri" data-act="react-open">Parry, dodge or take the hit</button></div></div>`;
+}
+function openReaction() {
+  const hit = myPending(); if (!hit) { toast('No attack waiting'); return; }
+  const { k, pa } = hit;
+  const c = S.chars.find(x => pa.targets.some(t => t.charId === x.id && t.state === 'waiting'));
+  if (!c) return;
+  const ranged = looksRanged(pa.note);
+  const absorbed = pa.ignoreArmor ? 0 : Math.min(pa.dmg, +c.armor.value || 0);
+  const net = Math.max(0, pa.dmg - absorbed);
+  const d = openDialog({ title: `${pa.enemyName} — ${pa.actionName}`, sub: `${c.name || 'Your Champion'} is targeted`, body: `
+    <p style="margin-top:0"><b>${pa.dmg} damage</b>${pa.note ? ` — ${esc(pa.note)}` : ''}. ${pa.ignoreArmor ? 'It ignores Armor.' : `Your Armor ${c.armor.value} absorbs ${absorbed}, so <b>${net}</b> lands if the hit connects.`} Hearts ${c.hearts.cur}/${maxH(c)}.</p>
+    <p class="small muted">Parry is Strength and needs a melee weapon (not small) or a shield${ranged ? '; against a ranged attack only a shield works' : ''}. Dodge is Agility. Either uses your reaction. A 1 always succeeds, a 12 always fails.</p>
+    <div class="dlg-f" style="flex-wrap:wrap">
+      <button class="btn pri" data-r="parry" ${canParry(c, ranged) ? '' : 'disabled'}>Parry ≤${reactionTarget(c, 'parry')}</button>
+      <button class="btn pri" data-r="dodge">Dodge ≤${reactionTarget(c, 'dodge')}</button>
+      <button class="btn ghost" data-r="take">Take the hit (${net})</button></div>
+    <div class="roll-out hidden"><div class="verdict"></div></div>` });
+  const resolve = choice => {
+    let roll = null, ok = false;
+    if (choice !== 'take') {
+      roll = rnd(12); const tgt = reactionTarget(c, choice);
+      ok = roll === 1 || (roll !== 12 && roll <= tgt);
+      addLog(c, { kind: 'combat', title: choice === 'parry' ? 'Parry' : 'Dodge', text: `${pa.enemyName} ${pa.actionName}: rolled ${roll} vs ${tgt} — ${ok ? 'avoided' : 'hit'}`, roll: { dice: [roll], kept: roll, tgt, edge: 0 } });
+    }
+    c.reaction = { attackId: pa.id, choice, roll, ok, net: ok ? 0 : net, at: Date.now() };
+    let line;
+    if (ok) line = `${c.name || 'Champion'} ${choice === 'parry' ? 'parries' : 'dodges'} ${pa.enemyName} (${roll}) — no damage.`;
+    else line = hurtChampion(c, net, `${pa.enemyName}: ${pa.actionName}`, absorbed);
+    touch(c);
+    const out = $('.roll-out', d); out.classList.remove('hidden');
+    $('.verdict', out).className = `verdict ${ok ? 'ok' : 'no'} pop`;
+    $('.verdict', out).innerHTML = `${ok ? 'Avoided!' : 'Hit'}<small>${esc(line)} Your GM sees the result.</small>`;
+    $$('.dlg-f button', d).forEach(b => (b.disabled = true));
+    render();
+  };
+  onR(d, 'parry', () => resolve('parry'));
+  onR(d, 'dodge', () => resolve('dodge'));
+  onR(d, 'take', () => resolve('take'));
+}
+// GM side: pending attack status + resolution controls, shown in Combat panel.
+function pendingAttackHTML(k) {
+  const pa = k.pendingAttack; if (!pa || !canEditCamp(k)) return '';
+  const rows = pa.targets.map(t => {
+    const c = members(k).find(x => x.id === t.charId);
+    const name = c ? c.name || 'Unnamed' : 'Champion';
+    const rx = c && c.reaction && c.reaction.attackId === pa.id ? c.reaction : null;
+    const state = t.state !== 'waiting' ? t.state : rx ? `${rx.choice}${rx.roll ? ` ${rx.roll}` : ''} — ${rx.ok ? 'avoided' : `took ${rx.net}`}` : 'waiting for player…';
+    return `<li class="init-row"><span class="iname">${esc(name)}</span><span class="small muted">${esc(state)}</span></li>`;
+  }).join('');
+  const left = Math.max(0, Math.round((pa.expiresAt - Date.now()) / 1000));
+  return `<div class="sub">Reaction prompts</div>
+    <p class="small muted" style="margin:0 0 6px">${esc(pa.enemyName)} — ${esc(pa.actionName)}, ${pa.dmg} damage. Players resolve on their own screens${left ? ` (prompt window ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')})` : ' (prompt window passed — force or cancel)'}.</p>
+    <ul class="init-list">${rows}</ul>
+    <div class="row" style="flex-wrap:wrap"><button class="btn sm pri" data-act="k-pending-done">Mark resolved</button>
+    <button class="btn sm" data-act="k-pending-force">Force: log damage for waiting</button>
+    <button class="btn sm ghost" data-act="k-pending-cancel">Cancel prompts</button></div>`;
+}
+function resolvePending(k, mode) {
+  const pa = k.pendingAttack; if (!pa) return;
+  const lines = [];
+  pa.targets.forEach(t => {
+    const c = members(k).find(x => x.id === t.charId);
+    const name = c ? c.name || 'Unnamed' : 'Champion';
+    const rx = c && c.reaction && c.reaction.attackId === pa.id ? c.reaction : null;
+    if (rx) lines.push(`${name}: ${rx.choice}${rx.roll ? ` ${rx.roll}` : ''}, ${rx.ok ? 'avoided' : `took ${rx.net}`}`);
+    else if (mode === 'force') {
+      const absorbed = pa.ignoreArmor ? 0 : Math.min(pa.dmg, +(c && c.armor.value) || 0);
+      lines.push(`${name}: no reaction — takes ${Math.max(0, pa.dmg - absorbed)} (apply on their sheet)`);
+    } else if (mode === 'cancel') lines.push(`${name}: prompt cancelled`);
+    else lines.push(`${name}: still waiting (closed anyway)`);
+  });
+  campLog(k, { kind: 'combat', title: `${pa.enemyName}: ${pa.actionName}`, text: lines.join('; '), tone: 'no' });
+  k.pendingAttack = null; touchCamp(k); render(); toast(lines.join(' · '));
 }
 function openGmNote(k, charId) {
   const c = members(k).find(x => x.id === charId); if (!c) return;
@@ -4675,6 +5044,12 @@ Object.assign(ACT, {
   ctab: t => { ui.ctab = t.dataset.t; render(); window.scrollTo(0, 0); },
   'k-hope': t => { const k = curCamp(); withDevs(k, () => setHope(k, k.hope + +t.dataset.d)); campLog(k, { kind: 'hope', title: 'Hope', text: `Now ${k.hope}` }); touchCamp(k); render(); },
   'k-quest': () => openQuest(curCamp()),
+  'camp-goto': t => { ui.tab = 'camp'; go('sheet', t.dataset.id); },
+  'k-camp-log': () => { const k = curCamp(), cp = campOf2(k), q = campQuality(cp);
+    const acts = members(k).map(c => `${c.name || 'Unnamed'}: ${campActionName(cp.actions[c.id] || c.campAction || '')}${cp.done[c.id] ? ' (done)' : ''}`).join('; ');
+    campLog(k, { kind: 'camp', title: 'Camp', text: `${q.label}. Safety ${q.safety ? 'yes' : 'no'}, Shelter ${cp.shelter ? 'yes' : 'no'}, Food ${cp.food ? 'yes' : 'no'}, Campfire ${cp.fire ? 'yes' : 'no'}${cp.guardId ? `, guard ${(members(k).find(c => c.id === cp.guardId) || {}).name || ''}` : ''}. Actions — ${acts || 'none assigned'}` });
+    touchCamp(k); render(); toast('Camp logged'); },
+  'k-camp-clear': () => { const k = curCamp(), cp = campOf2(k); cp.actions = {}; cp.done = {}; cp.guardId = null; touchCamp(k); render(); toast('Camp assignments cleared'); },
   'k-gmnote': t => openGmNote(curCamp(), t.dataset.id),
   'k-enemyadd': () => openEnemy(curCamp()),
   'k-enemyedit': t => openEnemy(curCamp(), t.dataset.id),
@@ -4719,7 +5094,13 @@ Object.assign(ACT, {
   'k-combat-force': () => nextTurn(curCamp(), true),
   'k-combat-rollmissing': () => rollMissing(curCamp()),
   'roll-init': t => rollInit(t.dataset.id),
-  'k-combat-end': () => { const k = curCamp(); k.combat = { round: 0, turnId: null, key: null, acted: [], order: [] }; campLog(k, { kind: 'combat', title: 'Combat', text: 'Combat ended' }); touchCamp(k); render(); },
+  'react-open': () => openReaction(),
+  'k-pending-done': () => resolvePending(curCamp(), 'done'),
+  'k-pending-force': () => resolvePending(curCamp(), 'force'),
+  'k-pending-cancel': () => resolvePending(curCamp(), 'cancel'),
+  'k-combat-end': () => { const k = curCamp(); k.combat = { round: 0, turnId: null, key: null, acted: [], order: [] }; k.pendingAttack = null;
+    members(k).filter(c => !c._remote).forEach(c => { if (clearEffects(c, ['fight']).length) touch(c); });
+    campLog(k, { kind: 'combat', title: 'Combat', text: 'Combat ended' }); touchCamp(k); render(); },
   'k-combat-del': t => { const k = curCamp(), cb = combatOf(k); cb.order = cb.order.filter(x => !(x.kind === t.dataset.kind && x.id === t.dataset.id)); cb.acted = cb.acted.filter(id => id !== t.dataset.id); if (cb.turnId === t.dataset.id) { cb.turnId = null; fixTurn(k); } touchCamp(k); render(); },
   'party-hp': t => { const c = S.chars.find(x => x.id === t.dataset.id); if (!c) return; const d = +t.dataset.d; c.hearts.cur = clamp(c.hearts.cur + d, -99, maxH(c)); if (c.hearts.cur <= 0 && !c.status.wound.on) c.status.wound = { on: true, rounds: 0 }; touch(c); render(); },
 });
@@ -4800,6 +5181,7 @@ async function partyQuick(k, mode) {
       const rm = c.status.ko.on ? 'ko' : (act[0] && act[0].k);
       if (rm) c.status[rm] = { on: false, rounds: 0 };
       c.used = {}; c.full = { food: false, potion: false }; c.shortRest = false; c.tempSlots = 0;
+    clearEffects(c, ['time', 'fight', 'rest']);
     }
     addLog(c, `<b>${esc(label)}</b> (GM)`, 'note'); touch(c);
   });
@@ -4821,7 +5203,7 @@ function pickPortrait(c) {
       let q = 0.82, out = cv.toDataURL('image/jpeg', q);
       while (out.length > 60000 && q > 0.3) { q -= 0.12; out = cv.toDataURL('image/jpeg', q); }
       if (out.length > 90000) { toast('That image is too detailed to shrink enough — try a smaller one'); return; }
-      c.portrait = out; touch(c); render(); toast('Portrait saved');
+      c.portrait = out; c.portraitRev = (c.portraitRev || 0) + 1; touch(c); render(); toast('Portrait saved');
     };
     img.onerror = () => { URL.revokeObjectURL(url); toast('Could not read that image'); };
     img.src = url;
@@ -4835,7 +5217,7 @@ Object.assign(ACT, {
   'k-party-heal': () => partyQuick(curCamp(), 'heal'),
   'k-party-clear': () => partyQuick(curCamp(), 'clear'),
   portrait: () => { const c = cur(); if (c) pickPortrait(c); },
-  'portrait-del': async () => { const c = cur(); if (!c) return; if (await confirmDlg({ title: 'Remove portrait?', text: 'The image is removed from this Champion.', ok: 'Remove', danger: true })) { c.portrait = ''; touch(c); render(); } },
+  'portrait-del': async () => { const c = cur(); if (!c) return; if (await confirmDlg({ title: 'Remove portrait?', text: 'The image is removed from this Champion.', ok: 'Remove', danger: true })) { c.portrait = ''; c.portraitRev = (c.portraitRev || 0) + 1; touch(c); render(); } },
 });
 document.addEventListener('keydown', e => {
   if (DLG || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -5504,6 +5886,22 @@ function openCatalog(target) {
   onR(d, 'ci', () => openInvEditor(null));
   onR(d, 'cwi', () => openEquipEditor(null));
 }
+
+function openAdvancement() {
+  const c = cur(); if (!c) return;
+  const s = advSummary(c);
+  if (!s.avail) { toast(`No Advancement yet — next at Hope ${s.next} (highest ${peakOf(c)})`); return; }
+  const d = openDialog({ title: 'Advancement', sub: `Hope ${hopeOf(c)} · highest ${peakOf(c)}`, body: `
+    <p style="margin-top:0">Every 4 Hope earns an Advancement (at 4, 8, 12, …). You have taken <b>${s.spent}</b> of <b>${s.earned}</b> earned, so <b>${s.avail}</b> ${s.avail === 1 ? 'is' : 'are'} available. Next at Hope ${s.next}.</p>
+    <ol class="small" style="margin:0 0 10px;padding-left:20px">
+      <li>Choose a feat from your Way${c.way2 ? 's' : ', or start a second Way and take a feat from it (no starting gear, no third Way)'}.</li>
+      <li>If the feat teaches spells, pick them next.</li>
+      <li>The choice is logged and counts as spent.</li></ol>
+    ${c.advLog && c.advLog.length ? `<p class="small muted">Taken so far: ${c.advLog.map(x => esc(FEATS[x.featId] ? FEATS[x.featId].n : 'feat')).join(', ')}.</p>` : ''}
+    <div class="dlg-f"><button class="btn ghost" data-close>Later</button><button class="btn pri" data-r="go">Choose feat</button></div>` });
+  onR(d, 'go', () => openFeatPicker('advance'));
+}
+
 function openFeatPicker(mode) {
   const c = cur(); let wk = c.way, pick = null, choice = null;
   const ways = mode === 'edit' ? Object.keys(WAYS) : [c.way].concat(c.way2 ? [c.way2] : Object.keys(WAYS).filter(k => k !== c.way));
@@ -5529,8 +5927,13 @@ function openFeatPicker(mode) {
     keepFull(c, () => c.feats.push({ uid: uid(), id: pick, choice }));
     if (c.hearts.cur < maxH(c)) c.hearts.cur = Math.min(maxH(c), c.hearts.cur + Math.max(0, maxH(c) - h0));
     if (c.stamina.cur < maxS(c)) c.stamina.cur = Math.min(maxS(c), c.stamina.cur + Math.max(0, maxS(c) - s0));
-    addLog(c, `New feat: <b>${esc(f.n)}</b>`, 'note'); touch(c); render();
-    toast(`${f.n} learned`);
+    if (mode === 'advance') {
+      if (!Array.isArray(c.advLog)) c.advLog = [];
+      c.advLog.push({ atHope: peakOf(c), featId: pick, way: wk });
+      addLog(c, { kind: 'hope', title: 'Advancement', text: `${f.n} (${WAYS[wk].title}) at Hope ${peakOf(c)}. ${advSummary(c).spent} taken, ${advSummary(c).avail} left, next at Hope ${advSummary(c).next}.` });
+    } else addLog(c, `New feat: <b>${esc(f.n)}</b>`, 'note');
+    touch(c); render();
+    toast(mode === 'advance' ? `Advancement taken: ${f.n}` : `${f.n} learned`);
     if (f.arcane || f.blessing) openSpellPicker(); else closeDialog(true);
   });
 }
@@ -5864,13 +6267,20 @@ Object.assign(ACT, {
   watch: () => openRoll({ title: 'Keep watch', sub: 'If Monsters approach the camp, roll Perception with Advantage to spot them before they attack.', abil: 'PER', opt: [{ l: 'Keeping watch', e: 1, on: true }] }),
   'ingr-step': t => { const c = cur(), i = c.ingr.find(x => x.uid === t.dataset.id); if (!i) return; i.qty += +t.dataset.d; if (i.qty <= 0) c.ingr = c.ingr.filter(x => x !== i); touch(c); render(); },
   'feat-cost': t => { const c = cur(), f = FEATS[t.dataset.id]; if (c.status.ko.on) { toast('You are K.O.'); return; } if (c.stamina.cur < 1) { toast('No Stamina left'); return; } c.stamina.cur -= 1; addLog(c, `<b>${esc(f.n)}</b>: spent 1 Stamina`); touch(c); render(); toast(`${f.n}: 1 Stamina spent`); },
-  'feat-roll': t => { const c = cur(), f = FEATS[t.dataset.id]; if (f.song && c.status.silence.on) { toast('You are Silenced and can\'t sing'); return; } openRoll({ title: f.n, sub: f.t, abil: f.roll, kind: 'feat', note: f.song && !hasInstrument(c) ? 'You need an equipped musical instrument.' : '' }); },
+  'feat-roll': t => { const c = cur(), f = FEATS[t.dataset.id]; if (f.song && c.status.silence.on) { toast('You are Silenced and can\'t sing'); return; } openRoll({ title: f.n, sub: f.t, abil: f.roll, kind: 'feat', note: f.song && !hasInstrument(c) ? 'You need an equipped musical instrument.' : '',
+      onResult: (res, api) => { if (res.ok && f.id === 'battlesong') { addEffect(c, f.n, 'feat', 'fight', null, f.t); touch(c); render(); api.note(`Tracked: <b>${esc(f.n)}</b> until the fight ends or you sing another song.`); } } }); },
+  'feat-activate': t => openActivate(t.dataset.id),
+  'effect-add': () => openEffectAdd(),
+  'effect-end': t => { const c = cur(), x = (c.effects || []).find(e => e.id === t.dataset.id); if (!x) return; c.effects = c.effects.filter(e => e !== x); addLog(c, { kind: 'note', title: x.name, text: 'Effect ended' }); touch(c); render(); },
+  'effect-round': t => { const c = cur(), x = (c.effects || []).find(e => e.id === t.dataset.id); if (!x || x.until !== 'rounds') return; x.rounds = Math.max(0, (x.rounds || 0) + +t.dataset.d); if (x.rounds <= 0) { c.effects = c.effects.filter(e => e !== x); toast(`${x.name} ended`); } touch(c); render(); },
+  'spell-track': t => { const c = cur(), sp = SPELL[t.dataset.id]; if (!sp) return; const fx = trackSpellEffect(c, sp); if (!fx) { toast(`${sp.n} is instant — nothing to track`); return; } addLog(c, { kind: 'magic', title: sp.n, text: `Effect tracked (${effectLabel(fx)})` }); touch(c); render(); toast(`${sp.n} tracked (${effectLabel(fx)})`); },
   'feat-use': t => { const c = cur(); c.used[t.dataset.id] = t.dataset.v === '1'; touch(c); render(); },
   meditate: () => { const c = cur(); if (c.used.meditation) return; c.used.meditation = true; c.stamina.cur = Math.min(maxS(c), c.stamina.cur + 1); addLog(c, '<b>Meditation</b>: +1 Stamina'); touch(c); render(); },
   'feat-del': async t => { const c = cur(), f = c.feats.find(x => x.uid === t.dataset.id); if (!f) return; if (await confirmDlg({ title: 'Remove feat', text: `Remove ${FEATS[f.id].n}? Spells it taught stay on your list until you remove them.`, ok: 'Remove', danger: true })) { keepFull(c, () => (c.feats = c.feats.filter(x => x !== f))); touch(c); render(); } },
   'feat-choice': t => openFeatChoice(t.dataset.id),
   'add-feat': () => openFeatPicker('edit'),
-  advance: () => openFeatPicker('advance'),
+  advance: () => openAdvancement(),
+  'advance-for': t => { ui.tab = 'feats'; go('sheet', t.dataset.id); setTimeout(() => openAdvancement(), 60); },
   spells: () => openSpellPicker(),
   'sp-pick': t => { const c = cur(); if (togglePick(c.spells, t.dataset.id, t.dataset.src, arcAllowed(c), blsAllowed(c), ui.edit)) { touch(c); render(); if (spellRedraw) spellRedraw(); } },
   cast: t => openCast(t.dataset.id),
@@ -6071,7 +6481,7 @@ const Sync = {
       try {
         if (job.kind === 'character') {
           if (job.op === 'delete') await must(sb.from('characters').delete().eq('id', job.id));
-          else { const c = S.chars.find(x => x.id === job.id); if (c) await must(sb.from('characters').upsert(charRow(c))); }
+          else { const c = S.chars.find(x => x.id === job.id); if (c) { const dirty = portraitDirty(c); await must(sb.from('characters').upsert(charRow(c))); if (dirty) markPortraitSent(c); } }
         } else if (job.kind === 'gmnote') {
           // Private GM notes: separate table, RLS GM-only. Failures (incl. the
           // table not existing yet) keep the job queued and never block other sync.
@@ -6177,8 +6587,40 @@ const Sync = {
   },
 };
 async function must(q) { const { data, error } = await q; if (error) throw error; return data; }
-const charRow = c => ({ id: c.id, campaign_id: c.campaignId, name: c.name, data: Object.assign({}, c, { log: c.log.slice(0, 100) }), updated_at: c.updated });
-const campRow = k => ({ id: k.id, name: k.name, data: Object.assign({}, k, { gmNotes: {} }), updated_at: k.updated }); // GM notes never ride in campaign JSON
+
+/* Sync diet: routine upserts omit the portrait (up to ~90 KB) unless its
+   revision changed since the last successful upload, and trim logs.
+   Merges preserve a local portrait/log when the incoming copy is the
+   stripped one, so stripping can never delete data on another device.
+   A portrait deletion still propagates: it bumps portraitRev, and the
+   empty portrait is uploaded once for that revision. */
+const SENT_PORTRAIT_KEY = KEY + '.sent-portrait';
+const sentPortrait = (() => { try { return JSON.parse(localStorage.getItem(SENT_PORTRAIT_KEY) || '{}'); } catch (e) { return {}; } })();
+function markPortraitSent(c) {
+  sentPortrait[c.id] = { rev: c.portraitRev || 0, at: Date.now() };
+  try { localStorage.setItem(SENT_PORTRAIT_KEY, JSON.stringify(sentPortrait)); } catch (e) { /* quota */ }
+}
+// Dirty when the revision changed, never sent from here, or a week has passed
+// (a stripped upsert overwrites the server copy, so refresh it occasionally
+// for brand-new devices; devices that already have the portrait keep it via merge).
+const portraitDirty = c => {
+  const sent = sentPortrait[c.id];
+  if (!sent || typeof sent !== 'object') return true;
+  return sent.rev !== (c.portraitRev || 0) || Date.now() - (sent.at || 0) > 7 * 24 * 3600 * 1000;
+};
+function mergeLogs(incoming, local, cap) {
+  const seen = new Set(), out = [];
+  [...(incoming || []), ...(local || [])].forEach(e => {
+    if (!e) return;
+    const key = `${e.t}|${e.kind}|${e.title}|${e.text}`;
+    if (seen.has(key)) return; seen.add(key); out.push(e);
+  });
+  return out.sort((a, b) => b.t - a.t).slice(0, cap);
+}
+const charRow = c => ({ id: c.id, campaign_id: c.campaignId, name: c.name,
+  data: Object.assign({}, c, { log: c.log.slice(0, 30), portrait: portraitDirty(c) ? c.portrait : '' }),
+  updated_at: c.updated });
+const campRow = k => ({ id: k.id, name: k.name, data: Object.assign({}, k, { gmNotes: {}, log: k.log.slice(0, 120) }), updated_at: k.updated }); // GM notes never ride in campaign JSON
 function mergeCamp(row) {
   const rep = mkRep(''); const k = normCampaign(row.data, rep); if (rep.fatal) return;
   k.id = row.id; if (row.updated_at) k.updated = row.updated_at;
@@ -6190,6 +6632,7 @@ function mergeCamp(row) {
   if (role === 'player') GmNotes.purge(k.id);
   const clearLegacy = () => { if (hadLegacy && role !== 'player') { const cur = S.campaigns.find(x => x.id === k.id) || k; cur.updated = nowISO(); Repo.changed('camp', cur); } };
   if (i < 0) { S.campaigns.push(k); baseline(k); clearLegacy(); return; }
+  k.log = mergeLogs(k.log, S.campaigns[i].log, 300);
   if (role === 'player') { // server (GM) copy always wins; drop any local player edits
     Sync.box.delete('campaign:' + k.id); S.campaigns[i] = k; baseline(k); return;
   }
@@ -6200,15 +6643,29 @@ function mergeCamp(row) {
 function mergeChar(row, me) {
   const rep = mkRep(''); const c = normalize(row.data, rep); if (rep.fatal) return;
   c.id = row.id;
-  if (row.owner_id !== me) { c._remote = true; if (row.campaign_id !== undefined) c.campaignId = row.campaign_id; partyChars.set(c.id, c);
+  if (row.owner_id !== me) { c._remote = true; if (row.campaign_id !== undefined) c.campaignId = row.campaign_id;
+    const prev = partyChars.get(c.id);
+    if (prev) {
+      if (!c.portrait && prev.portrait && (c.portraitRev || 0) <= (prev.portraitRev || 0)) { c.portrait = prev.portrait; c.portraitRev = prev.portraitRev; }
+      c.log = mergeLogs(c.log, prev.log, LIM.log);
+    }
+    partyChars.set(c.id, c);
     const k = S.campaigns.find(x => x.id === c.campaignId);
     if (k && canEditCamp(k) && combatOf(k).order.length && !combatOf(k).turnId && !pendingRows(k).length) { fixTurn(k); if (combatOf(k).turnId) touchCamp(k); }
     return; } // party members' Champions stay read-only
   if (row.updated_at) c.updated = row.updated_at;
   const i = S.chars.findIndex(x => x.id === c.id);
-  if (i < 0) { S.chars.push(c); baseline(c); }
+  if (i < 0) { S.chars.push(c); baseline(c); if (c.portrait) markPortraitSent(c); }
   else if (Sync.box.has('character:' + c.id) && (S.chars[i].updated || '') >= (c.updated || '')) return;
-  else if ((c.updated || '') >= (S.chars[i].updated || '')) { S.chars[i] = c; baseline(c); }
+  else if ((c.updated || '') >= (S.chars[i].updated || '')) {
+    const local = S.chars[i];
+    // Stripped portrait (same/older revision, empty) must not erase the local one;
+    // a newer revision with an empty portrait is a real deletion and wins.
+    if (!c.portrait && local.portrait && (c.portraitRev || 0) <= (local.portraitRev || 0)) { c.portrait = local.portrait; c.portraitRev = local.portraitRev; }
+    else if (c.portrait) markPortraitSent(c);
+    c.log = mergeLogs(c.log, local.log, LIM.log);
+    S.chars[i] = c; baseline(c);
+  }
 }
 function openOnline() {
   if (!Online.enabled()) return;

@@ -1,6 +1,6 @@
 /* Twilight Sword Champions service worker.
    VERSION tracks APP_VERSION + APP_BUILD in index.html — bump together. */
-const VERSION = 'v2026.12.12-pwa';
+const VERSION = 'v2026.12.12-medium';
 const CACHE = 'ts-champions-' + VERSION;
 const PRECACHE = [
   './',
