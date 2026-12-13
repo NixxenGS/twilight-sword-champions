@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kohngGs8lLpGDbYSTXcZj8qxxOvVew/IwPrMUF+t8ck=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TKjbAmWBWeKQpuf4fP3cNI2RuAS4jT61HE0UqPIYnxc=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -1048,7 +1048,7 @@ function resolveD12(dice, edge, target, critOn = 1) {
 }
 
 /* ---------- party values: shared Hope and sessions ---------- */
-let syncUserId = null; const syncRoles = new Map();
+let syncUserId = null; const syncRoles = new Map(); const partyChars = new Map();
 const canEditCamp = k => !!k && (!syncUserId || syncRoles.get(k.id) !== 'player');
 const campOf = c => (c && c.campaignId ? S.campaigns.find(k => k.id === c.campaignId) || null : null);
 const hopeOf = c => { const k = campOf(c); return k ? k.hope : c.hope; };
@@ -3343,7 +3343,7 @@ const TRAVEL = [
 ];
 const campById = id => S.campaigns.find(k => k.id === id) || null;
 const curCamp = () => campById(ui.campId);
-const members = k => S.chars.filter(c => c.campaignId === k.id);
+const members = k => { const own = S.chars.filter(c => c.campaignId === k.id); const ids = new Set(own.map(c => c.id)); return own.concat([...partyChars.values()].filter(c => c.campaignId === k.id && !ids.has(c.id))); };
 const regionTotal = k => k.regions.reduce((a, r) => a + r.despair, 0);
 const travelDie = r => (r.despair <= 0 ? 0 : TRAVEL_DICE[clamp(r.start - r.despair, 0, 4)]);
 const despairWord = n => (n <= 0 ? 'Free' : n <= 3 ? 'Peaceful' : n === 4 ? 'Patrolled' : 'Dangerous');
@@ -3425,10 +3425,10 @@ function kParty(k) {
       <button class="btn sm" data-act="k-session">Start session ${k.session + 1}</button>
     </div>
     <div class="sub">Champions</div>
-    ${m.length ? `<ul class="mlist">${m.map(c => `<li><button class="linkish" data-act="open" data-id="${esc(c.id)}">${esc(c.name || 'Unnamed')}</button>
+    ${m.length ? `<ul class="mlist">${m.map(c => `<li>${c._remote ? `<b>${esc(c.name || 'Unnamed')}</b> <span class="tag">Player</span>` : `<button class="linkish" data-act="open" data-id="${esc(c.id)}">${esc(c.name || 'Unnamed')}</button>`}
       <span class="small muted">${esc(kinOf(c).n)}, ${esc(wayTitle(c))}</span>
       <span class="mtags"><span style="color:var(--heart)">${IC.heart} ${c.hearts.cur}/${maxH(c)}</span>${c.boon ? `<span class="tag">${sess(c).boonUsed ? 'Boon (used one)' : 'Boon'}</span>` : ''}${advAvail(c) > 0 ? '<span class="tag">Advancement</span>' : ''}${c.status.ko.on ? '<span class="tag" style="color:var(--bad)">K.O.</span>' : ''}</span>
-      <button class="ib sm" data-act="k-unlink" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name || 'Unnamed')} from the campaign">${IC.x}</button></li>`).join('')}</ul>`
+      ${c._remote ? '' : `<button class="ib sm" data-act="k-unlink" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name || 'Unnamed')} from the campaign">${IC.x}</button>`}</li>`).join('')}</ul>`
       : '<p class="small muted">No Champions in this campaign yet.</p>'}
     <div class="row"><button class="btn sm" data-act="k-link">${IC.plus} Add Champions</button><button class="btn sm ghost" data-act="new">${IC.plus} New Champion</button></div>
   </section>`;
@@ -3708,13 +3708,13 @@ async function newCampaign() {
 async function newSession(k) { if (!canEditCamp(k)) { toast('Only the GM can start a session'); return; }
   if (!(await confirmDlg({ title: `Start session ${k.session + 1}?`, text: 'Every Champion in the campaign can use a Boon again, and Last Hope is available to the party. If you run countdowns, roll them first at the end of this session.', ok: 'Start session' }))) return;
   k.session += 1; campLog(k, { kind: 'system', title: `Session ${k.session}`, text: 'New session' });
-  members(k).forEach(c => { sess(c); addLog(c, { kind: 'system', title: `Session ${k.session}`, text: k.name }); touch(c); });
+  members(k).filter(c => !c._remote).forEach(c => { sess(c); addLog(c, { kind: 'system', title: `Session ${k.session}`, text: k.name }); touch(c); });
   touchCamp(k); render(); toast(`Session ${k.session} started`);
 }
 async function deleteCampaign(k) { if (!canEditCamp(k)) { toast('Only the GM can delete this campaign'); return; }
   if (!(await confirmDlg({ title: `Delete ${k.name}?`, text: 'Its Champions stay on this device and keep the current Hope as their own. You can undo this.', ok: 'Delete', danger: true }))) return;
   pushDeleted('camp', k);
-  members(k).forEach(c => { c.hope = k.hope; c.hopePeak = Math.max(c.hopePeak, k.hopePeak); c.campaignId = null; sess(c); touch(c); });
+  members(k).filter(c => !c._remote).forEach(c => { c.hope = k.hope; c.hopePeak = Math.max(c.hopePeak, k.hopePeak); c.campaignId = null; sess(c); touch(c); });
   S.campaigns = S.campaigns.filter(x => x.id !== k.id); Repo.removed('camp', k.id);
   saveNow(); go('roster'); toast('Campaign deleted');
 }
@@ -4910,7 +4910,7 @@ const ONLINE_CONFIG = (() => {
 const OUTBOX_KEY = KEY + '.outbox';
 
 const Online = {
-  sb: null, user: null, state: 'off', roles: syncRoles, party: new Map(), lastError: '',
+  sb: null, user: null, state: 'off', roles: syncRoles, party: partyChars, lastError: '',
   enabled() { return !!(ONLINE_CONFIG.url && ONLINE_CONFIG.anonKey) && location.protocol === 'https:'; },
   barHTML() {
     if (!this.enabled()) return '';
@@ -5007,6 +5007,8 @@ const Sync = {
       const camps = await must(sb.from('campaigns').select('id, owner_id, data, updated_at'));
       for (const row of camps || []) mergeCamp(row);
       const chars = await must(sb.from('characters').select('id, owner_id, data, updated_at'));
+      const seenParty = new Set((chars || []).filter(r => r.owner_id !== me.id).map(r => r.id));
+      [...partyChars.keys()].forEach(id => { if (!seenParty.has(id)) partyChars.delete(id); });
       for (const row of chars || []) mergeChar(row, me.id);
       Online.state = navigator.onLine ? 'online' : 'offline'; Online.lastError = '';
       saveNow(); render();
@@ -5021,13 +5023,13 @@ const Sync = {
         if (p.new && p.new.data) { mergeCamp(p.new); saveNow(); render(); }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'characters' }, p => {
-        if (p.eventType === 'DELETE' && p.old && p.old.id) { Online.party.delete(p.old.id); return; }
+        if (p.eventType === 'DELETE' && p.old && p.old.id) { partyChars.delete(p.old.id); return; }
         if (p.new && p.new.data && Online.user) { mergeChar(p.new, Online.user.id); saveNow(); render(); }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_members' }, () => { this.pull(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rolls' }, p => {
         const k = S.campaigns.find(x => x.id === p.new.campaign_id); if (!k || p.new.character_id && S.chars.some(c => c.id === p.new.character_id && !c._remote)) return;
-        const who = (Online.party.get(p.new.character_id) || {}).name || 'A Champion';
+        const who = (partyChars.get(p.new.character_id) || {}).name || 'A Champion';
         const e = normLog(p.new.entry); if (e) { campLog(k, Object.assign(e, { title: `${who}: ${e.title}` })); saveNow(); render(); }
       })
       .subscribe(status => {
@@ -5060,7 +5062,7 @@ function mergeCamp(row) {
 function mergeChar(row, me) {
   const rep = mkRep(''); const c = normalize(row.data, rep); if (rep.fatal) return;
   c.id = row.id;
-  if (row.owner_id !== me) { Online.party.set(c.id, c); return; } // party members' Champions stay read-only
+  if (row.owner_id !== me) { c._remote = true; if (row.campaign_id !== undefined) c.campaignId = row.campaign_id; partyChars.set(c.id, c); return; } // party members' Champions stay read-only
   if (row.updated_at) c.updated = row.updated_at;
   const i = S.chars.findIndex(x => x.id === c.id);
   if (i < 0) { S.chars.push(c); baseline(c); }
