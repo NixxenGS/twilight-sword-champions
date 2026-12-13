@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2m8zbGzK/Amng0yVPTpP/uMp3r6AdQ47UlU09r79wh0=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lkMHm8Gk9gWxtL7iK6jcu9gKAjn10CsMz+pe11l33Ak=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -551,6 +551,24 @@ const KINS = {
     stamina: 1, hot: 1,
     names: ['Kaya', 'Mahina', 'Gaer', 'Lakka', 'Kona', 'Tolani', 'Wira', 'Panca', 'Veru', 'Remy', 'Zain', 'Biru'],
   },
+  aura: {
+    n: 'Aura', d: 'Tall, long-eared ancient folk of Radia, naturally tied to magic and able to live for thousands of years. Believed extinct since the rise of Vardas: only a single Champion can choose this Kin. (Lands of Radia)',
+    feat: { id: 'ancient', n: 'Ancient', t: 'Learn 1 arcane spell and 1 blessing of your choice. When you Rest, remove 2 status effects instead of 1.' },
+    arcane: 1, blessing: 1,
+    names: ['Yiri', 'Xion', 'Junno', 'Cora', 'Solen', 'Hyr', 'Rune', 'Devis', 'Leto', 'Vyn', 'Agaris', 'Ekil'],
+  },
+  dero: {
+    n: 'Dero', d: 'Short, stocky children of the earth from the caves and mines of Radia, long-lived and seldom seen on the surface. (Lands of Radia)',
+    feat: { id: 'stonechild', n: 'Stonechild', uses: 'rest', t: 'Nightvision. Once per day, as an action or reaction, turn to stone (your gear too, except legendary items): you can still see and hear, but cannot move and take no damage, until you choose to end it.' },
+    night: true,
+    names: ['Rukkar', 'Tonka', 'Ghis', 'Borok', 'Dalgar', 'Osko', 'Proga', 'Farful', 'Weero', 'Uko', 'Bilsi', 'Stok'],
+  },
+  groda: {
+    n: 'Groda', d: 'Short frog-folk of Radia, famed for bravery and discipline; many now work as mercenaries. (Lands of Radia)',
+    feat: { id: 'frogfolk', n: 'Frogfolk', t: 'Nightvision and breathe underwater. Advantage on Agility rolls to swim and jump, and you can jump up to a height of Near.' },
+    night: true,
+    names: ['Ning', 'Han', 'Guo', 'Zhong', 'Pem', 'Wo', 'Dao', 'Xiao', 'Sun', 'Tang', 'He', 'Shin'],
+  },
 };
 
 const CATEGORIES = ['Swords', 'Daggers', 'Axes', 'Spears', 'Hammers', 'Clubs', 'Staffs', 'Claws'];
@@ -1071,7 +1089,7 @@ const ZIN_DEN = [['green', 1], ['blue', 10], ['red', 100], ['silver', 500], ['go
 const encumbered = c => usedSlots(c) > maxSlots(c);
 const equipLoad = c => c.equip.reduce((s, e) => s + (e.tags.includes('heavy') ? 2 : 1), 0);
 const arcAllowed = c => (kinOf(c).arcane || 0) + c.feats.reduce((s, f) => s + (FEATS[f.id].arcane || 0), 0);
-const blsAllowed = c => c.feats.reduce((s, f) => s + (FEATS[f.id].blessing || 0), 0);
+const blsAllowed = c => (kinOf(c).blessing || 0) + c.feats.reduce((s, f) => s + (FEATS[f.id].blessing || 0), 0);
 const knownCount = (list, src) => list.filter(s => s.src === src).length;
 const advEarned = c => Math.max(0, Math.floor(peakOf(c) / 4));
 const advTaken = c => Math.max(0, c.feats.length - 1);
@@ -4109,7 +4127,7 @@ document.addEventListener('input', e => {
 const STEP_NAMES = { kin: 'Choose your Kin', way: 'Choose your Way', abil: 'Set your Abilities', feat: 'Choose a feat', spells: 'Learn spells', gear: 'Starting gear', who: 'Who are you?', review: 'Review your Champion' };
 function newWiz() { return { step: 0, kin: null, way: null, method: 'array', abil: null, sel: null, feat: null, choice: null, spells: [], gear: {}, zinG: null, zinDice: null, name: '', origin: 'awakened', originCustom: '', look: '', boon: false, hope: 1, campaignId: ui.view === 'camp' && curCamp() ? ui.campId : '' }; }
 const wArc = w => (w.kin ? KINS[w.kin].arcane || 0 : 0) + (w.feat ? FEATS[w.feat].arcane || 0 : 0);
-const wBls = w => (w.feat ? FEATS[w.feat].blessing || 0 : 0);
+const wBls = w => (w.kin ? KINS[w.kin].blessing || 0 : 0) + (w.feat ? FEATS[w.feat].blessing || 0 : 0);
 function wizSteps(w) { const s = ['kin', 'way', 'abil', 'feat']; if (wArc(w) + wBls(w) > 0) s.push('spells'); s.push('gear', 'who', 'review'); return s; }
 const plural = (n, a, b) => `${n} ${n === 1 ? a : (b || a + 's')}`;
 function wizValid(w, step) {
@@ -4249,7 +4267,7 @@ const WIZ = {
     return `<p class="muted" style="text-align:center;margin-top:0">Pick 1 feat from the ${wy.title}. Every 4 Hope you earn another.</p>
       <div class="opts">${wy.feats.map(f => `<div class="opt ${w.feat === f.id ? 'on' : ''}" role="button" tabindex="0" data-act="wz-feat" data-k="${f.id}" aria-pressed="${w.feat === f.id}"><h4>${esc(f.n)}</h4><p>${esc(f.t)}</p>${w.feat === f.id ? choiceHTML(f, w.choice, k => w.abil[k]) : ''}</div>`).join('')}</div>`;
   },
-  spells: w => `<p class="muted" style="text-align:center;margin-top:0">${[KINS[w.kin].arcane ? `Innate Magic gives ${KINS[w.kin].arcane} arcane spells` : '', FEATS[w.feat].arcane ? `${FEATS[w.feat].n} teaches ${plural(FEATS[w.feat].arcane, 'arcane spell')}` : '', FEATS[w.feat].blessing ? `${FEATS[w.feat].n} teaches ${plural(FEATS[w.feat].blessing, 'blessing')}` : ''].filter(Boolean).join('. ')}. Common spells count as either.</p>${spellPickHTML(w.spells, wArc(w), wBls(w), 'wz-spell', false)}`,
+  spells: w => `<p class="muted" style="text-align:center;margin-top:0">${[KINS[w.kin].arcane ? `${KINS[w.kin].feat.n} gives ${KINS[w.kin].arcane} arcane spell${KINS[w.kin].arcane > 1 ? 's' : ''}` : '', KINS[w.kin].blessing ? `${KINS[w.kin].feat.n} gives ${KINS[w.kin].blessing} blessing` : '', FEATS[w.feat].arcane ? `${FEATS[w.feat].n} teaches ${plural(FEATS[w.feat].arcane, 'arcane spell')}` : '', FEATS[w.feat].blessing ? `${FEATS[w.feat].n} teaches ${plural(FEATS[w.feat].blessing, 'blessing')}` : ''].filter(Boolean).join('. ')}. Common spells count as either.</p>${spellPickHTML(w.spells, wArc(w), wBls(w), 'wz-spell', false)}`,
   gear: w => {
     const g = wizGear(w), G = w.gear;
     const seg = (label, key, opts, val) => `<div class="ctl"><span>${label}</span><div class="seg" style="flex-wrap:wrap">${opts.map(o => `<button data-act="wz-gear" data-k="${key}" data-v="${esc(o[0])}" class="${val === o[0] ? 'on' : ''}">${esc(o[1])}</button>`).join('')}</div></div>`;
