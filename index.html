@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Qyr2SbAk6ZOoJJ1C6IYMInrqAHFKdDLwU4g1PKyYLTI=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aAC8zgsNFxyGuK2bGitx78votzKcepmMaZfqUwu+HA8=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -492,6 +492,102 @@ button.abil:hover .av{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-s
 
 #dice3d{position:fixed;inset:0;z-index:70;pointer-events:none}
 #dice3d canvas{width:100%!important;height:100%!important;display:block}
+
+/* ---------- UI polish pass ---------- */
+:root{--sp:8px;--radius:12px}
+main{padding:18px 12px 120px}
+.col{gap:18px}
+.sheet{gap:18px}
+.panel{padding:16px}
+.ph{margin:0 0 10px}
+.panel.accent{box-shadow:var(--shadow),0 0 0 2px color-mix(in srgb,var(--teal) 35%,transparent)}
+.panel.accent>.ph{color:var(--teal-ink);border-bottom:2px solid color-mix(in srgb,var(--teal) 45%,transparent);padding-bottom:6px}
+.panel.muted-panel{background:color-mix(in srgb,var(--panel) 88%,var(--panel2))}
+.panel.muted-panel>.ph{font-size:1.15rem;color:var(--muted)}
+.vital b{font-size:1.15em}
+.hope .hv b{font-size:2.7rem}
+.mlist li,.dlist li,.tlist li,.rlist li{border-color:color-mix(in srgb,var(--line) 65%,transparent);background:color-mix(in srgb,var(--panel2) 45%,transparent);border-radius:var(--radius);padding:10px 12px}
+.mlist,.rlist,.dlist,.tlist{gap:10px}
+.tag{padding:2px 8px;border-radius:999px}
+.chip{min-height:32px}
+.stepper button{width:40px;height:40px}
+.btn.sm{min-height:36px}
+.ib.sm{width:38px;height:38px}
+/* hearts bars */
+.hbar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--heart) 16%,var(--panel2));overflow:hidden;min-width:70px}
+.hbar i{display:block;height:100%;background:var(--heart);border-radius:99px;transition:width .35s ease}
+.hbar.low i{background:var(--bad)}
+/* party cards */
+.mlist li.pcard{grid-template-columns:auto 1fr auto;align-items:start}
+.pcard .pava{width:46px;height:46px;border-radius:12px;object-fit:cover;border:2px solid var(--frame);display:grid;place-items:center;background:var(--teal-soft);color:var(--teal-ink);font-family:Cinzel,Georgia,serif;font-weight:800;font-size:1.25rem;grid-row:1/span 3}
+.pcard .pname{font-size:1.08rem;line-height:1.2}
+.pcard .pmeta{grid-column:2}
+.pcard .pstats{grid-column:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pcard .pstats .hbar{flex:1;max-width:170px}
+.pcard .pactions{grid-column:2;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pcard .ib{grid-column:3;grid-row:1/span 3}
+.stchip{display:inline-flex;align-items:center;gap:4px;font-size:.76rem;font-weight:700;padding:2px 8px;border-radius:999px;border:1.5px solid var(--sc,var(--line2));color:var(--ink);background:color-mix(in srgb,var(--sc,#888) 14%,transparent);white-space:nowrap}
+/* enemy cards */
+.dlist li.ecard{display:block}
+.ecard .ehead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ecard .ename{font-size:1.08rem}
+.ecard .pips-t{color:var(--bad);letter-spacing:2px;font-size:.8rem}
+.ecard .estats{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}
+.ecard .estats .hbar{flex:1;max-width:220px}
+.ecard .eacts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.ecard .eacts .btn.pri{flex:1;min-width:120px;min-height:42px}
+.ecard.defeated{opacity:.62;filter:saturate(.45)}
+.ecard.defeated .ename{text-decoration:line-through}
+.ecard details{margin-top:6px}
+.ecard summary{cursor:pointer;color:var(--muted);font-size:.88rem;min-height:32px;display:flex;align-items:center}
+/* empty states */
+.empty-state{text-align:center;padding:16px 10px;border:1.5px dashed var(--line2);border-radius:var(--radius);color:var(--muted)}
+.empty-state p{margin:0 0 10px}
+.empty-state .row{justify-content:center;flex-wrap:wrap}
+/* sticky vitals (mobile) */
+.sticky-vitals{display:none}
+@media (max-width:719px){
+  .sticky-vitals{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:20;display:flex;align-items:center;justify-content:space-around;gap:6px;
+    background:color-mix(in srgb,var(--bg2) 94%,transparent);backdrop-filter:blur(6px);border:1.5px solid var(--line2);border-radius:14px;
+    padding:6px 8px;margin:0 0 14px;box-shadow:0 8px 18px -10px rgba(0,0,0,.45)}
+  .sticky-vitals button,.sticky-vitals .sv{border:0;background:transparent;display:flex;align-items:center;gap:5px;font-family:Cinzel,Georgia,serif;font-weight:800;font-size:1.05rem;min-height:44px;padding:2px 8px;border-radius:10px;min-width:0}
+  .sticky-vitals small{font-size:.68rem;color:var(--muted);font-variant-caps:small-caps;letter-spacing:.04em}
+  .stepper button{width:44px;height:44px}
+  .chip{min-height:38px;padding:5px 12px}
+  .btn.sm{min-height:40px}
+  .st{min-height:48px}
+  main{padding-top:14px}
+  .col{gap:16px}
+}
+/* floating dice + last roll */
+#fabDice{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));z-index:40;
+  width:58px;height:58px;border-radius:50%;border:2px solid var(--frame-dk);background:var(--teal);color:var(--on-teal);
+  display:grid;place-items:center;box-shadow:0 10px 22px -8px rgba(0,0,0,.55)}
+#fabDice svg{width:28px;height:28px}
+#fabDice[hidden]{display:none}
+@media (min-width:720px){#fabDice{bottom:26px}}
+#lastRoll{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(152px + env(safe-area-inset-bottom));z-index:40;
+  display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--panel);border-radius:999px;padding:7px 8px 7px 14px;
+  font-weight:700;box-shadow:0 10px 22px -8px rgba(0,0,0,.55);max-width:min(86vw,340px)}
+#lastRoll[hidden]{display:none}
+#lastRoll span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lastRoll button{border:0;background:transparent;color:inherit;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}
+@media (min-width:720px){#lastRoll{bottom:92px}}
+body.printing #fabDice,body.printing #lastRoll{display:none!important}
+/* tab badges */
+.tabs button{position:relative}
+.tbadge{position:absolute;top:3px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;
+  background:var(--bad);color:#fff;font-size:.68rem;font-weight:800;display:grid;place-items:center;font-family:Alegreya,Georgia,serif}
+.tbadge.dot{min-width:10px;width:10px;height:10px;padding:0;top:5px}
+/* micro-feedback */
+@keyframes pulseUp{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
+@keyframes pulseDown{0%{transform:scale(1)}35%{transform:scale(.86)}100%{transform:scale(1)}}
+.pulse-up{animation:pulseUp .45s ease;display:inline-block}
+.pulse-down{animation:pulseDown .45s ease;display:inline-block}
+#toast div{display:flex;align-items:center;gap:12px;pointer-events:auto}
+#toast .toast-undo{border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:8px;min-height:36px;padding:3px 12px;font-weight:800}
+@media (prefers-reduced-motion:reduce){.pulse-up,.pulse-down{animation:none}.hbar i{transition:none}}
+
 </style>
 </head>
 <body>
@@ -1287,6 +1383,30 @@ const Dice3D = {
     } finally { this.busy = false; }
   }
 };
+let LAST_ROLL = null;
+function showLastRoll(specs) {
+  if (!specs || !specs.length) return;
+  LAST_ROLL = specs.map(x => ({ max: x.max, val: x.val }));
+  const el = document.getElementById('lastRoll');
+  if (el) { el.querySelector('span').textContent = '🎲 ' + LAST_ROLL.map(x => `D${x.max} ${x.val}`).join(' · '); el.hidden = false; }
+}
+function ensureFab() {
+  let fab = document.getElementById('fabDice');
+  if (!fab) {
+    fab = document.createElement('button'); fab.id = 'fabDice'; fab.type = 'button';
+    fab.setAttribute('aria-label', 'Dice tray'); fab.title = 'Dice tray (D)';
+    fab.innerHTML = IC.dice;
+    fab.addEventListener('click', () => { if (!DLG) openTray(); });
+    document.body.appendChild(fab);
+    const lr = document.createElement('div'); lr.id = 'lastRoll'; lr.hidden = true;
+    lr.innerHTML = '<span></span><button type="button" aria-label="Dismiss last roll">' + IC.x + '</button>';
+    lr.querySelector('button').addEventListener('click', () => { LAST_ROLL = null; lr.hidden = true; });
+    document.body.appendChild(lr);
+  }
+  fab.hidden = !(ui.view === 'sheet' || ui.view === 'camp');
+  const lr = document.getElementById('lastRoll');
+  if (lr && !LAST_ROLL) lr.hidden = true;
+}
 async function spin(container, specs) {
   if (S.settings.dice3d && motionOn() && Dice3D.supported(specs)) {
     try {
@@ -1294,10 +1414,11 @@ async function spin(container, specs) {
       // Show final values in the reels instantly (kept/drop styling etc. still applies).
       const reels = $$('.reel', container);
       reels.forEach((r, i) => { if (specs[i]) r.firstElementChild.innerHTML = `<span>${specs[i].val}</span>`; });
+      showLastRoll(specs);
       return;
     } catch (e) { /* fall through to reels */ }
   }
-  return spinReels(container, specs);
+  const p = spinReels(container, specs); p.then(() => showLastRoll(specs)); return p;
 }
 
 /* ---------- Dialogs & toast ---------- */
@@ -1341,10 +1462,17 @@ function confirmDlg({ title, text, ok = 'Confirm', cancel = 'Cancel', danger = f
     d.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; done = true; closeDialog(true); res(b.dataset.r === 'yes'); });
   });
 }
-function toast(msg) {
-  const t = $('#toast'); const el = document.createElement('div'); el.textContent = msg; t.appendChild(el);
+function toast(msg, opts = {}) {
+  const t = $('#toast'); const el = document.createElement('div');
+  const span = document.createElement('span'); span.textContent = msg; el.appendChild(span);
+  if (opts.undo && UNDO.length) {
+    const b = document.createElement('button'); b.className = 'toast-undo'; b.textContent = 'Undo';
+    b.addEventListener('click', () => { el.remove(); undo(); });
+    el.appendChild(b);
+  }
+  t.appendChild(el);
   while (t.children.length > 2) t.firstElementChild.remove();
-  setTimeout(() => el.remove(), 2200);
+  setTimeout(() => el.remove(), opts.undo ? 5000 : 2200);
 }
 function stepperHTML(r, val, extra = '') { return `<span class="stepper" ${extra}><button type="button" data-r="${r}" data-d="-1" aria-label="Decrease">−</button><b>${val}</b><button type="button" data-r="${r}" data-d="1" aria-label="Increase">+</button></span>`; }
 function download(name, obj) {
@@ -1755,7 +1883,8 @@ const Repo = {
 /* ============================================================
    APP: views, sheet, wizard, actions
    ============================================================ */
-const ui = { view: 'roster', id: null, campId: null, tab: 'champ', ctab: 'party', edit: false, wiz: null };
+const ui = { view: 'roster', id: null, campId: null, tab: 'champ', ctab: 'party', edit: false, wiz: null, logSeen: {} };
+const PREV_VALS = {};
 const cur = () => S.chars.find(c => c.id === ui.id);
 const ACT = {};
 
@@ -1782,14 +1911,33 @@ function render() {
   tabs.classList.toggle('show', ui.view === 'sheet' || ui.view === 'camp');
   if (ui.view === 'sheet') tabs.innerHTML = [['champ', IC.heart, 'Champion'], ['gear', IC.pack, 'Gear'], ['feats', IC.star, 'Feats'], ['camp', IC.tent, 'Camp'], ['journal', IC.scroll, 'Journal']]
     .map(([k, i, l]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}" aria-pressed="${ui.tab === k}">${i}<span>${l}</span></button>`).join('');
-  else if (ui.view === 'camp') tabs.innerHTML = [['party', IC.star, 'Party'], ['lands', IC.flag, 'Lands'], ['gm', IC.dice, 'GM tools'], ['log', IC.scroll, 'Log']]
-    .map(([k, i, l]) => `<button class="${ui.ctab === k ? 'on' : ''}" data-act="ctab" data-t="${k}" aria-pressed="${ui.ctab === k}">${i}<span>${l}</span></button>`).join('');
+  else if (ui.view === 'camp') {
+    const k = curCamp(), latest = k && k.log.length ? k.log[0].t : null;
+    if (k && ui.logSeen[k.id] === undefined) ui.logSeen[k.id] = latest;
+    if (k && ui.ctab === 'log') ui.logSeen[k.id] = latest;
+    const newLog = !!(k && latest && ui.ctab !== 'log' && ui.logSeen[k.id] !== latest);
+    const activeEnemies = k && canEditCamp(k) ? k.enemies.filter(e => e.hearts > 0).length : 0;
+    const badge = kk => kk === 'log' && newLog ? '<i class="tbadge dot" aria-label="New log entries"></i>'
+      : kk === 'gm' && activeEnemies ? `<i class="tbadge" aria-label="${activeEnemies} active enemies">${activeEnemies}</i>` : '';
+    tabs.innerHTML = [['party', IC.star, 'Party'], ['lands', IC.flag, 'Lands'], ['gm', IC.dice, 'GM tools'], ['log', IC.scroll, 'Log']]
+      .map(([k2, i, l]) => `<button class="${ui.ctab === k2 ? 'on' : ''}" data-act="ctab" data-t="${k2}" aria-pressed="${ui.ctab === k2}">${i}<span>${l}</span>${badge(k2)}</button>`).join('');
+  }
   if (ui.view === 'camp' && !canEditCamp(curCamp())) {
     $$('#app [data-act^="k-"]').forEach(b => { b.disabled = true; b.title = 'GM only'; });
     $$('#app [data-kbind]').forEach(i => { i.readOnly = true; i.title = 'GM only'; });
   }
   if (ui.view === 'sheet') { const c = cur(), k = c && campOf(c); if (k && !canEditCamp(k)) $$('#app [data-act="hope"], #app [data-act="peak"]').forEach(b => { b.disabled = true; b.title = 'Party Hope is GM-only (Last Hope still works)'; }); }
   undoBtn();
+  ensureFab();
+  // micro-feedback: pulse Hearts/Hope when they change between renders
+  const pulseVals = {};
+  if (ui.view === 'sheet' && cur()) { pulseVals.hearts = cur().hearts.cur; pulseVals.hope = hopeOf(cur()); }
+  if (ui.view === 'camp' && curCamp()) pulseVals.hope = curCamp().hope;
+  if (motionOn()) for (const [key, v] of Object.entries(pulseVals)) {
+    if (PREV_VALS[key] !== undefined && PREV_VALS[key] !== v)
+      $$(`[data-pulse="${key}"]`, app).forEach(el => el.classList.add(v > PREV_VALS[key] ? 'pulse-up' : 'pulse-down'));
+  }
+  Object.assign(PREV_VALS, pulseVals);
   if (keep) {
     const sel = keep.kbind !== undefined ? `[data-kbind="${keep.kbind}"]` : keep.bind !== undefined ? `[data-bind="${keep.bind}"]` : keep.id ? '#' + keep.id : null;
     const el = sel && $(sel, app);
@@ -1850,7 +1998,12 @@ function rosterHTML() {
    SHEET
    ============================================================ */
 function sheetHTML(c) {
-  return `<div class="sheet" data-tab="${ui.tab}"><div class="col c1">${pBio(c)}${pEquip(c)}${pJournal(c)}</div><div class="col c2">${pVitals(c)}${pInv(c)}</div><div class="col c3">${pFeats(c)}${pCamp(c)}</div></div>`;
+  const sticky = `<div class="sticky-vitals" aria-label="Vitals">
+    <button data-act="hp" aria-label="Hearts ${c.hearts.cur} of ${maxH(c)}. Tap to take damage or heal"><span style="color:var(--heart)">${IC.heart}</span><span data-pulse="hearts">${c.hearts.cur}/${maxH(c)}</span><small>Hearts</small></button>
+    <span class="sv" style="color:var(--stam)"><span>◆</span><span>${c.stamina.cur}/${maxS(c)}</span><small>Stamina</small></span>
+    <span class="sv" style="color:var(--gold)">${IC.star}<span data-pulse="hope">${hopeOf(c)}</span><small>Hope</small></span>
+  </div>`;
+  return sticky + `<div class="sheet" data-tab="${ui.tab}"><div class="col c1">${pBio(c)}${pEquip(c)}${pJournal(c)}</div><div class="col c2">${pVitals(c)}${pInv(c)}</div><div class="col c3">${pFeats(c)}${pCamp(c)}</div></div>`;
 }
 function pBio(c) {
   const en = endure(c), k = kinOf(c);
@@ -1887,7 +2040,7 @@ function pBio(c) {
 function pVitals(c) {
   const mh = maxH(c), ms = maxS(c);
   const hearts = `<button class="vital" data-act="hp" aria-label="Hearts ${c.hearts.cur} of ${mh}. Tap to take damage or heal">
-      <span class="vshape">${shape(HEART_P, 'var(--bg2)', 'var(--heart)', 1.3)}<b style="color:var(--heart)">${c.hearts.cur}</b><span class="mx">${shape(HEART_P, 'var(--panel)', 'var(--heart)', 1.6, '')}<i>${mh}</i></span></span>
+      <span class="vshape">${shape(HEART_P, 'var(--bg2)', 'var(--heart)', 1.3)}<b data-pulse="hearts" style="color:var(--heart)">${c.hearts.cur}</b><span class="mx">${shape(HEART_P, 'var(--panel)', 'var(--heart)', 1.6, '')}<i>${mh}</i></span></span>
       <span class="lbl">Hearts</span>${c.hearts.temp ? `<span class="temp">+${c.hearts.temp} temp</span>` : ''}</button>`;
   const stam = `<div class="vital" aria-label="Stamina ${c.stamina.cur} of ${ms}">
       <span class="vshape">${shape(DIAMOND_P, 'var(--bg2)', 'var(--stam)', 1.3)}<b style="color:var(--stam);margin-top:0">${c.stamina.cur}</b><span class="mx">${shape(DIAMOND_P, 'var(--panel)', 'var(--stam)', 1.6, '')}<i>${ms}</i></span></span>
@@ -1913,7 +2066,7 @@ function pVitals(c) {
       ${row('Heart Stones (+3 Hearts each)', 'heartStones', c.bonus.heartStones)}${row('Stamina Stones (+1 Stamina each)', 'staminaStones', c.bonus.staminaStones)}
       ${row('Other Hearts bonus', 'hearts', c.bonus.hearts)}${row('Other Stamina bonus', 'stamina', c.bonus.stamina)}${row('Extra inventory slots', 'slots', c.bonus.slots)}`;
   }
-  return `<section class="panel" id="p-vitals" data-t="champ">
+  return `<section class="panel accent" id="p-vitals" data-t="champ">
     <div class="vitals">${hearts}${stam}${armor}${boon}</div>
     <div class="vbtns"><button class="btn sm" data-act="hp" data-m="dmg">Damage</button><button class="btn sm" data-act="hp" data-m="heal">Heal</button>
       <button class="btn sm" data-act="stam" data-d="-1" aria-label="Spend 1 Stamina">− ◆</button><button class="btn sm" data-act="stam" data-d="1" aria-label="Recover 1 Stamina">+ ◆</button></div>
@@ -2017,7 +2170,7 @@ function pFeats(c) {
     ${magicItemsHTML(c)}
     <div class="hope">${WINGS}
       <div class="hope-line"><span class="hl">HOPE</span></div>
-      <div class="hv"><button class="btn sm" data-act="hope" data-d="-1" aria-label="Lower Hope">−</button><b aria-live="polite">${hopeOf(c)}</b><button class="btn sm" data-act="hope" data-d="1" aria-label="Raise Hope">+</button></div>
+      <div class="hv"><button class="btn sm" data-act="hope" data-d="-1" aria-label="Lower Hope">−</button><b data-pulse="hope" aria-live="polite">${hopeOf(c)}</b><button class="btn sm" data-act="hope" data-d="1" aria-label="Raise Hope">+</button></div>
       <span class="small muted">${campOf(c) ? `Party Hope for ${esc(campOf(c).name)}, shared with every Champion in it.` : 'Party Hope. Join a campaign to share it with the rest of the party.'} Next Advancement at ${next}.${peakOf(c) > hopeOf(c) ? ` Highest reached: ${peakOf(c)}.` : ''}</span>
       <div class="row" style="justify-content:center;margin-top:6px">${campOf(c) ? `<button class="btn sm ghost" data-act="open-camp" data-id="${esc(c.campaignId)}">${IC.flag || ''} Open campaign</button>` : `<button class="btn sm ghost" data-act="join-camp">Join a campaign</button>`}</div>
       ${ui.edit ? `<div class="row" style="margin-top:6px"><span class="small">Highest Hope reached</span><span class="stepper"><button data-act="peak" data-d="-1" aria-label="Lower highest Hope">−</button><b>${peakOf(c)}</b><button data-act="peak" data-d="1" aria-label="Raise highest Hope">+</button></span></div>` : ''}
@@ -3624,10 +3777,10 @@ function campHTML(k) {
 }
 function kParty(k) {
   const m = members(k), adv = Math.floor(k.hopePeak / 4), next = (adv + 1) * 4, lh = k.lastHopeSession === k.session;
-  return `<section class="panel" data-t="party"><h2 class="ph">Party</h2>
+  return `<section class="panel accent" data-t="party"><h2 class="ph">Party</h2>
     <div class="hope">${WINGS}
       <div class="hope-line"><span class="hl">HOPE</span></div>
-      <div class="hv"><button class="btn sm" data-act="k-hope" data-d="-1" aria-label="Lower Hope">−</button><b aria-live="polite">${k.hope}</b><button class="btn sm" data-act="k-hope" data-d="1" aria-label="Raise Hope">+</button></div>
+      <div class="hv"><button class="btn sm" data-act="k-hope" data-d="-1" aria-label="Lower Hope">−</button><b data-pulse="hope" aria-live="polite">${k.hope}</b><button class="btn sm" data-act="k-hope" data-d="1" aria-label="Raise Hope">+</button></div>
       <span class="small muted">${plural(adv, 'Advancement')} earned. Next at Hope ${next}.${k.hopePeak > k.hope ? ` Highest reached: ${k.hopePeak}.` : ''}</span>
     </div>
     <div class="dlg-f" style="justify-content:center"><button class="btn pri" data-act="k-quest">${IC.flag} Complete a quest</button></div>
@@ -3636,13 +3789,20 @@ function kParty(k) {
       <button class="btn sm" data-act="k-session">Start session ${k.session + 1}</button>
     </div>
     <div class="sub">Champions</div>
-    ${m.length ? `<ul class="mlist">${m.map(c => `<li>${c.portrait ? `<img class="portrait sm" src="${c.portrait}" alt="">` : ''}${c._remote ? `<b>${esc(c.name || 'Unnamed')}</b> <span class="tag">Player</span>` : `<button class="linkish" data-act="open" data-id="${esc(c.id)}">${esc(c.name || 'Unnamed')}</button>`}
-      <span class="small muted">${c.playerName ? `played by <b>${esc(c.playerName)}</b> · ` : ''}${esc(kinOf(c).n)}, ${esc(wayTitle(c))}</span>
-      <span class="mtags"><span style="color:var(--heart)">${IC.heart} ${c.hearts.cur}/${maxH(c)}</span>${c.boon ? `<span class="tag">${sess(c).boonUsed ? 'Boon (used one)' : 'Boon'}</span>` : ''}${advAvail(c) > 0 ? '<span class="tag">Advancement</span>' : ''}${c.status.ko.on ? '<span class="tag" style="color:var(--bad)">K.O.</span>' : ''}</span>
-      ${canEditCamp(k) ? `<button class="btn sm ghost" data-act="k-gmnote" data-id="${esc(c.id)}">${k.gmNotes[c.id] ? 'GM note' : '+ GM note'}</button>` : ''}
-      ${canEditCamp(k) && k.gmNotes[c.id] ? `<span class="small muted">GM: ${esc(k.gmNotes[c.id])}</span>` : ''}
-      ${c._remote ? '' : `<button class="ib sm" data-act="k-unlink" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name || 'Unnamed')} from the campaign">${IC.x}</button>`}</li>`).join('')}</ul>`
-      : '<p class="small muted">No Champions in this campaign yet.</p>'}
+    ${m.length ? `<ul class="mlist">${m.map(c => {
+      const mh = maxH(c), pct = mh > 0 ? Math.max(0, Math.min(100, Math.round(c.hearts.cur / mh * 100))) : 0;
+      const sts = STATUS.filter(x => c.status[x.k].on);
+      return `<li class="pcard">${c.portrait ? `<img class="pava portrait sm" src="${c.portrait}" alt="">` : `<span class="pava" aria-hidden="true">${esc((c.name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`}
+      <span class="pname">${c._remote ? `<b>${esc(c.name || 'Unnamed')}</b> <span class="tag">Player</span>` : `<button class="linkish" data-act="open" data-id="${esc(c.id)}"><b>${esc(c.name || 'Unnamed')}</b></button>`}</span>
+      <span class="small muted pmeta">${c.playerName ? `played by <b>${esc(c.playerName)}</b> · ` : ''}${esc(kinOf(c).n)}, ${esc(wayTitle(c))}</span>
+      <span class="pstats"><span style="color:var(--heart)">${IC.heart} ${c.hearts.cur}/${mh}</span><span class="hbar ${pct <= 30 ? 'low' : ''}" role="img" aria-label="Hearts ${c.hearts.cur} of ${mh}"><i style="width:${pct}%"></i></span>
+      <span style="color:var(--stam)">◆ ${c.stamina.cur}/${maxS(c)}</span>
+      ${c.boon ? `<span class="tag">${sess(c).boonUsed ? 'Boon (used one)' : 'Boon'}</span>` : ''}${advAvail(c) > 0 ? '<span class="tag">Advancement</span>' : ''}
+      ${sts.map(x => `<span class="stchip" style="--sc:${x.c}">${x.n}${c.status[x.k].rounds ? ` ${c.status[x.k].rounds}r` : ''}</span>`).join('')}</span>
+      <span class="pactions">${canEditCamp(k) ? `<button class="btn sm ghost" data-act="k-gmnote" data-id="${esc(c.id)}">${k.gmNotes[c.id] ? 'GM note' : '+ GM note'}</button>` : ''}
+      ${canEditCamp(k) && k.gmNotes[c.id] ? `<span class="small muted">GM: ${esc(k.gmNotes[c.id])}</span>` : ''}</span>
+      ${c._remote ? '' : `<button class="ib sm" data-act="k-unlink" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name || 'Unnamed')} from the campaign">${IC.x}</button>`}</li>`; }).join('')}</ul>`
+      : '<div class="empty-state"><p>No Champions in this campaign yet.</p><div class="row"><button class="btn sm" data-act="k-link">Add Champions</button><button class="btn sm ghost" data-act="new">New Champion</button></div></div>'}
     <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-act="recap">Session recap</button>${canEditCamp(k) ? '<button class="btn sm ghost" data-act="k-party-rest">Rest party</button><button class="btn sm ghost" data-act="k-party-heal">Heal all</button><button class="btn sm ghost" data-act="k-party-clear">Clear status (not K.O.)</button>' : ''}</div>
     <div class="row"><button class="btn sm" data-act="k-link">${IC.plus} Add Champions</button><button class="btn sm ghost" data-act="new">${IC.plus} New Champion</button></div>
   </section>`;
@@ -3658,7 +3818,7 @@ function kLands(k) {
     </li>`;
   }).join('');
   return `<section class="panel" data-t="lands"><h2 class="ph">Regions and Despair</h2>
-    ${k.regions.length ? `<ul class="rlist">${regions}</ul>` : '<p class="small muted">Add the regions of your lands. Each starts at Despair 3 (peaceful), 4 (standard) or 5 (dangerous); completing a quest there lowers it by 1, and every drop shrinks its travel die.</p>'}
+    ${k.regions.length ? `<ul class="rlist">${regions}</ul>` : `<div class="empty-state"><p>Add the regions of your lands. Each starts at Despair 3 (peaceful), 4 (standard) or 5 (dangerous); completing a quest there lowers it by 1, and every drop shrinks its travel die.</p><div class="row"><button class="btn sm pri" data-act="k-radia">${IC.plus} Add Radia regions</button><button class="btn sm" data-act="k-region">${IC.plus} Add region</button></div></div>`}
     <div class="row"><button class="btn sm" data-act="k-region">${IC.plus} Add region</button></div>
     <div class="sub">Legend</div>
     <label class="check"><input type="checkbox" data-act="k-legend" ${k.legend ? 'checked' : ''}><span><b>Play a legend</b><br><span class="small muted">The Scourge gets its own Despair (10 to 50). Whenever a region's Despair drops, the Scourge's drops by the same amount.</span></span></label>
@@ -3680,7 +3840,7 @@ function kDevs(k) {
   </section>`;
 }
 function kCountdowns(k) {
-  return `<section class="panel" data-t="gm"><h2 class="ph">Countdowns</h2>
+  return `<section class="panel muted-panel" data-t="gm"><h2 class="ph">Countdowns</h2>
     <p class="small muted" style="margin-top:0">Long tasks such as repairs, research or a Patron's next intervention. At the end of a session roll the die: 3 or lower, it's done by next session; otherwise the die shrinks.</p>
     ${k.countdowns.length ? `<ul class="dlist">${k.countdowns.map(t => `<li class="${t.done ? 'done' : ''}"><span class="grow"><b>${esc(t.name)}</b><br><span class="small muted">${t.done ? 'Done' : `D${t.die}`}</span></span>
       ${t.done ? '' : `<button class="btn sm" data-act="k-cdroll" data-id="${esc(t.id)}">${IC.dice} Roll</button>`}
@@ -3689,7 +3849,7 @@ function kCountdowns(k) {
   </section>`;
 }
 function kTracks(k) {
-  return `<section class="panel" data-t="gm"><h2 class="ph">Table tracks</h2>
+  return `<section class="panel muted-panel" data-t="gm"><h2 class="ph">Table tracks</h2>
     <p class="small muted" style="margin-top:0">Your own trackers, such as Morale or Imbalance. They aren't core rules: use them for house rules or your setting.</p>
     ${k.tracks.length ? `<ul class="tlist">${k.tracks.map(t => `<li><span class="grow"><b>${esc(t.name)}</b><br><span class="small muted">${t.min} to ${t.max}</span></span>
       <span class="stepper"><button data-act="k-track" data-id="${esc(t.id)}" data-d="-1" aria-label="Lower ${esc(t.name)}">−</button><b>${t.value}</b><button data-act="k-track" data-id="${esc(t.id)}" data-d="1" aria-label="Raise ${esc(t.name)}">+</button></span>
@@ -3699,9 +3859,9 @@ function kTracks(k) {
   </section>`;
 }
 function kNotes(k) {
-  return `<section class="panel" data-t="log"><h2 class="ph">Notes and log</h2>
+  return `<section class="panel muted-panel" data-t="log"><h2 class="ph">Notes and log</h2>
     <label class="f" style="margin-top:0"><span>Campaign notes</span><textarea class="in" data-kbind="notes" placeholder="Quests, Patrons, secrets…">${esc(k.notes)}</textarea></label>
-    ${k.log.length ? `<ol class="log">${k.log.slice(0, 120).map(logEntryHTML).join('')}</ol>` : '<p class="muted small">Quests, sessions and travel show up here.</p>'}
+    ${k.log.length ? `<ol class="log">${k.log.slice(0, 120).map(logEntryHTML).join('')}</ol>` : '<div class="empty-state"><p>Quests, sessions and travel show up here.</p></div>'}
   </section>`;
 }
 
@@ -3710,20 +3870,30 @@ function kNotes(k) {
 const ENEMY_PRESETS = [{"name": "Bogoblin", "hearts": 7, "maxHearts": 7, "stamina": 0, "armor": 0, "threat": 1, "notes": "Feats: Sneaky (-1 Perception to spot it).", "status": [], "actions": [{"name": "Backstab", "hit": null, "damage": "1D6", "note": "Close, ignores Armor"}, {"name": "Club", "hit": 9, "damage": "1D10", "note": "Close, most Hearts, prone"}, {"name": "Stone Throw", "hit": null, "damage": "1D6", "note": "Near"}, {"name": "Trip", "hit": null, "damage": "0", "note": "Close: Agility roll or prone"}, {"name": "Charge", "hit": null, "damage": "1D8", "note": "Near"}, {"name": "Pileup!", "hit": null, "damage": "1D4", "note": "Close, most Hearts; each other Near bogoblin also deals 1D4"}]}, {"name": "Grim-Bogoblin", "hearts": 9, "maxHearts": 9, "stamina": 1, "armor": 2, "threat": 1, "notes": "Special (1 Stamina): Dark Sword [10] 1D10 Darkness, Close chosen by GM, Fear. Feats: Nightvision; Bones (heavy weapons +1 damage to it); Shield [4] parry 1 attack/Round.", "status": [], "actions": [{"name": "Sword Slash", "hit": null, "damage": "1D8", "note": "Close"}, {"name": "Shield Bash", "hit": null, "damage": "1D6", "note": "Close, most Hearts, push to Near + prone"}, {"name": "Rib Throw", "hit": null, "damage": "1D6", "note": "Near"}, {"name": "Skeleton Dance", "hit": null, "damage": "1D4", "note": "Darkness; all Close: Will roll or damage ignoring Armor + Fear"}]}, {"name": "Vampire Bat", "hearts": 5, "maxHearts": 5, "stamina": 0, "armor": 0, "threat": 1, "notes": "Feats: Swift (-1 initiative); Flutter (melee vs it Disadvantage); Night Creature (nightvision, Disadvantage to spot).", "status": [], "actions": [{"name": "Swoop", "hit": null, "damage": "1D8", "note": "Fly to most Hearts"}, {"name": "Screech", "hit": null, "damage": "0", "note": "All Near: Will roll or Confusion 1D6 Rounds"}, {"name": "Flock Attack", "hit": null, "damage": "1D6", "note": "Close, most Hearts; +2 per other Near bat"}, {"name": "Leech", "hit": 8, "damage": "1D10", "note": "Close, most Hearts; recovers equal Hearts, flies to Near"}]}, {"name": "Wulfor", "hearts": 6, "maxHearts": 6, "stamina": 0, "armor": 0, "threat": 1, "notes": "Feats: Afraid of Fire (-1 damage vs lit torch); Dodge [4] 1 attack/Round; Keen Senses (nightvision, Stealth vs it Disadvantage).", "status": [], "actions": [{"name": "Maul", "hit": null, "damage": "1D8", "note": "Close"}, {"name": "Pounce", "hit": 9, "damage": "1D10", "note": "Run to fewest Hearts, prone"}, {"name": "Hunt Down", "hit": null, "damage": "1D8", "note": "Run to farthest"}, {"name": "Pack Hunt", "hit": null, "damage": "1D6", "note": "Close, most Hearts; each other Close wulfor also deals 1D6"}]}, {"name": "Lizalisk", "hearts": 8, "maxHearts": 8, "stamina": 1, "armor": 1, "threat": 1, "notes": "Special (1 Stamina): Adder Strike 1D6, Near chosen by GM, ignores Armor, Poison 1D6 Rounds if damaged. Feats: Nightvision; Swift (-1 initiative); Dodge [6] 1 attack/Round.", "status": [], "actions": [{"name": "Spear Thrust", "hit": null, "damage": "1D8", "note": "Close"}, {"name": "Jump Strike", "hit": 8, "damage": "1D10", "note": "Jump to most Hearts, ignores Armor"}, {"name": "Venomous Bite", "hit": null, "damage": "1D6", "note": "Close; if damaged Poison 1D6 Rounds"}, {"name": "Spear Throw", "hit": null, "damage": "1D8", "note": "Far"}]}, {"name": "Ooze", "hearts": 12, "maxHearts": 12, "stamina": 1, "armor": 0, "threat": 1, "notes": "Special (1 Stamina): Corroding Goo 1D6+1, Close chosen by GM, engulfs weapon, Burn 1D6 Rounds if damaged. Feats: Regeneration (+1 Heart at Turn start); Slimy Loot (releases engulfed weapons on defeat).", "status": [], "actions": [{"name": "Slimy Slam", "hit": null, "damage": "1D6+1", "note": "Close"}, {"name": "Goo Throw", "hit": 10, "damage": "1D6+1", "note": "Near"}, {"name": "Engulf", "hit": null, "damage": "1D4", "note": "Close, most Hearts, ignores Armor, engulfs a weapon"}, {"name": "Amalgamate", "hit": null, "damage": "0", "note": "Recover 1D12 Hearts; if full, Slimy Slam instead"}]}, {"name": "Calamor", "hearts": 8, "maxHearts": 8, "stamina": 1, "armor": 1, "threat": 1, "notes": "Special (1 Stamina): Face Hug 1D6, chosen by GM, sticks to face; next Turn if attached deals 1D6 instead of acting. Feats: Quick (-1 to dodge its attacks); Suction (stuck: Blind + Silence; detach = action + Strength roll).", "status": [], "actions": [{"name": "Spit Rock", "hit": null, "damage": "1D8", "note": "Earth, Near"}, {"name": "Ink Spray", "hit": null, "damage": "0", "note": "All Close: Agility roll or Blind"}, {"name": "Water Jet", "hit": 10, "damage": "1D10", "note": "Water, Close, push to Near + prone"}, {"name": "Headbutt", "hit": null, "damage": "1D8", "note": "Close, retreat to Far"}]}, {"name": "Borkor", "hearts": 20, "maxHearts": 20, "stamina": 1, "armor": 1, "threat": 2, "notes": "Special (1 Stamina): Stampede 1D12, move Close to chosen, push to Near + prone + Stun 1D6 Rounds. Feats: No Pain (+1 Heart at Turn start); Juggernaut (parry vs it Disadvantage).", "status": [], "actions": [{"name": "Tusk Strike", "hit": null, "damage": "1D10", "note": "Close"}, {"name": "Ram", "hit": null, "damage": "1D8", "note": "Near, most Hearts, push to Near + prone"}, {"name": "Headbutt", "hit": 10, "damage": "1D8", "note": "Close, most Hearts, Stun 1D4 Rounds"}, {"name": "Impale", "hit": 10, "damage": "1D10", "note": "Near, highest Armor, ignores Armor"}]}, {"name": "Trollo", "hearts": 18, "maxHearts": 18, "stamina": 1, "armor": 1, "threat": 2, "notes": "Special (1 Stamina): Big Bonk 1D10, all Close, Stun 1D4 Rounds. Feats: Big (Strength 10); Savage (-1 dodge/parry vs it).", "status": [], "actions": [{"name": "Bonk", "hit": null, "damage": "1D10", "note": "Close"}, {"name": "Dance", "hit": null, "damage": "0", "note": "All Near: Will roll or Confusion + Disadvantage next roll"}, {"name": "Rock Throw", "hit": null, "damage": "1D8", "note": "Near"}, {"name": "Sweep", "hit": 8, "damage": "1D10", "note": "All Close"}, {"name": "Concussion", "hit": null, "damage": "1D8", "note": "Close, prone + Confusion"}, {"name": "Bash", "hit": null, "damage": "1D10", "note": "Close: opposed Strength or damage, push to Near + prone"}]}, {"name": "Glaciator", "hearts": 20, "maxHearts": 20, "stamina": 1, "armor": 3, "threat": 2, "notes": "Special (1 Stamina): Blizzard 1D4 Ice, all Far: Vitality roll or damage ignoring Armor + Freeze 2D4 Rounds. Feats: Crystal (heavy weapons +2 damage to it).", "status": [], "actions": [{"name": "Icy Pummel", "hit": null, "damage": "2D4", "note": "Ice, Close"}, {"name": "Frost Breath", "hit": null, "damage": "0", "note": "All Near: Vitality roll or Freeze 2D4 Rounds"}, {"name": "Snowball", "hit": null, "damage": "2D4", "note": "Ice, Near"}, {"name": "Slippery Ice", "hit": null, "damage": "1", "note": "Ice, all Near, ignores Armor, prone"}, {"name": "Ice-plosion", "hit": 10, "damage": "2D4", "note": "Ice, all Close"}, {"name": "Glacial Smash", "hit": 8, "damage": "3D4", "note": "Ice, Close most Hearts, Freeze"}]}, {"name": "Hornex", "hearts": 12, "maxHearts": 12, "stamina": 1, "armor": 2, "threat": 2, "notes": "Special (1 Stamina): Stormsting — cast Chain Lightning. Feats: Flight (melee vs it Disadvantage, ranged -1).", "status": [], "actions": [{"name": "Sting", "hit": null, "damage": "1D12", "note": "Thunder, Close"}, {"name": "Bolt", "hit": 10, "damage": "1D12", "note": "Thunder, fly to farthest, Stun 1D4 Rounds"}, {"name": "Buzz Off", "hit": 8, "damage": "1D12", "note": "Thunder, Close, retreat to Far"}, {"name": "Shock", "hit": null, "damage": "1D10", "note": "Thunder, Close, Stun 1D4 Rounds"}, {"name": "Quick Sting", "hit": null, "damage": "1D8", "note": "Thunder, 2 Close"}, {"name": "Swarm", "hit": null, "damage": "1D8", "note": "Thunder, Close most Hearts; each other Near hornex also deals 1D8"}]}, {"name": "Toluro", "hearts": 12, "maxHearts": 12, "stamina": 1, "armor": 3, "threat": 2, "notes": "Special (1 Stamina): Clamp 2D4, Close chosen by GM, grabs; action + opposed Strength to free, fail = 2D4. Feats: Hard Shell [8] parry 1 attack/Round; Unbreakable (Strength 9, resistant to all elements).", "status": [], "actions": [{"name": "Pincer", "hit": null, "damage": "2D4", "note": "Close"}, {"name": "Spray", "hit": null, "damage": "1D6", "note": "Water, Near"}, {"name": "Shell Retreat", "hit": null, "damage": "0", "note": "Avoid all damage until next Turn"}, {"name": "Claw", "hit": null, "damage": "2D4", "note": "Close, most Hearts, target drops weapon"}, {"name": "Crush", "hit": 10, "damage": "3D4", "note": "Close"}, {"name": "Scuttle", "hit": null, "damage": "1D6", "note": "Near, prone, retreat to Near"}]}, {"name": "Weevern", "hearts": 15, "maxHearts": 15, "stamina": 2, "armor": 1, "threat": 2, "notes": "Specials (1 Stamina each): Snatch 1D4, lift chosen to Near, drop at their next Turn start; Smoke Breath, all Far: Vitality roll or Blind 1D6 Rounds. Feats: Flight (melee vs it Disadvantage, ranged -1).", "status": [], "actions": [{"name": "Gnaw", "hit": null, "damage": "2D4", "note": "Close"}, {"name": "Fire Breath", "hit": 10, "damage": "1D10", "note": "Fire, Near; if damaged Burn 1D4 Rounds"}, {"name": "Swoop", "hit": null, "damage": "1D8", "note": "Wind, fly to farthest, prone"}, {"name": "Rapacious Claws", "hit": null, "damage": "1D8", "note": "Close, highest Armor, target drops weapon"}]}, {"name": "Tartalor", "hearts": 35, "maxHearts": 35, "stamina": 2, "armor": 1, "threat": 3, "notes": "Special (1 Stamina): Colossal Bonk 2D6, all Close, push to Near + prone + Stun 1D6 Rounds. Feats: One-Eyed (ranged vs eye Disadvantage but always critical); Parry [9] 1 melee attack/Round.", "status": [], "actions": [{"name": "Giant Bonk", "hit": null, "damage": "2D6", "note": "Close"}, {"name": "Boulder", "hit": null, "damage": "2D6", "note": "Earth, Far"}, {"name": "Giant Sweep", "hit": 8, "damage": "2D6", "note": "All Close"}, {"name": "Earthquake", "hit": null, "damage": "1D4", "note": "Earth, all Close, ignores Armor, prone"}, {"name": "Butt Slam", "hit": 6, "damage": "2D10", "note": "Close"}, {"name": "Smash", "hit": 10, "damage": "2D6", "note": "Close, most Hearts, Stun 1D6 Rounds"}]}, {"name": "Wizzorb", "hearts": 30, "maxHearts": 30, "stamina": 3, "armor": 0, "threat": 3, "notes": "Special (1 Stamina): Abracadabra! [10] cast any spell chosen by GM. Feats: Chattering; Flutter (melee vs it Disadvantage); Magicproof (resistant to all elements); Barrier [8] parry 1 attack/Round; Wand (drops a magic wand on defeat).", "status": [], "actions": [{"name": "Icy Daggers", "hit": 9, "damage": "0", "note": "Cast Icy Daggers"}, {"name": "Stasis", "hit": 9, "damage": "0", "note": "Cast Stasis"}, {"name": "Flame Arrow", "hit": 9, "damage": "0", "note": "Cast Flame Arrow"}, {"name": "Magic Clones", "hit": 9, "damage": "0", "note": "Cast Magic Clones; if clones active recover 1 Heart"}, {"name": "Chain Lightning", "hit": 9, "damage": "0", "note": "Cast Chain Lightning"}, {"name": "Silence!", "hit": null, "damage": "0", "note": "All Far: Will roll or Silence"}]}, {"name": "Dreadvines", "hearts": 30, "maxHearts": 30, "stamina": 2, "armor": 2, "threat": 3, "notes": "Special (1 Stamina): Swallow 2D4, Close chosen by GM; action + Strength to escape, 2D4 at end of Turn inside. Feats: Plant (resistant Light, weak Fire); Snap (dodge vs it Disadvantage).", "status": [], "actions": [{"name": "Chomp", "hit": null, "damage": "2D4", "note": "Close"}, {"name": "Spores", "hit": null, "damage": "0", "note": "All Near: Vitality roll or lose 1 Stamina (or 1 Heart if none)"}, {"name": "Venom", "hit": 8, "damage": "1D8", "note": "Near, Poison 1D8 Rounds"}, {"name": "Slurp", "hit": null, "damage": "1D6", "note": "Close, lowest Hearts; recovers equal Hearts"}, {"name": "Double Chomp", "hit": 10, "damage": "2D4", "note": "2 Close"}, {"name": "Regrowth", "hit": null, "damage": "0", "note": "Recover 2D6 Hearts or Chomp"}]}, {"name": "Boss-Bogoblin (Boss)", "hearts": 35, "maxHearts": 35, "stamina": 2, "armor": 1, "threat": 2, "notes": "Boss: add Boss-Bogoblin's Mob too. Feats: Bossy (until mob defeated, melee/parry vs it Disadvantage); Parry [8] 1 melee/Round; Stash (drops large bronze chest).", "status": [], "actions": [{"name": "Cleave", "hit": null, "damage": "1D10", "note": "Close"}, {"name": "Sweep", "hit": 10, "damage": "2D6", "note": "All Close and the mob"}, {"name": "Shield Bogoblin", "hit": null, "damage": "0", "note": "Next damage taken goes to the mob instead; if mob defeated, Cleave"}, {"name": "Charge", "hit": 9, "damage": "1D10", "note": "Close and a Near PC"}, {"name": "Throw Bogoblin", "hit": null, "damage": "2D6", "note": "Far; PC and mob both take it; if mob defeated, Cleave"}, {"name": "Slap", "hit": null, "damage": "1D6", "note": "Near, prone, Stun 1D6 Rounds"}]}, {"name": "Boss-Bogoblin's Mob (Boss)", "hearts": 50, "maxHearts": 50, "stamina": 0, "armor": 0, "threat": 4, "notes": "Boss part: Threat X (= party size; preset 4, edit to match). Crowd: Brawl after every PC Turn, Close to all within Far of boss. Subdued: boss may spend Stamina for Call Bogoblins (mob recovers 3D6 Hearts, re-roll initiative). Dodge [4] any number/Round. Flees when boss defeated.", "status": [], "actions": [{"name": "Brawl", "hit": null, "damage": "1D4", "note": "Close, ignores Armor; on a 4 repeat vs different PC"}]}, {"name": "Brutaur (Boss)", "hearts": 35, "maxHearts": 35, "stamina": 2, "armor": 1, "threat": 3, "notes": "Boss phase 1: at 0 Hearts switch to Enraged Brutaur, re-roll initiative, keep feats + Trample. Special (1 Stamina): Trample 1D8 Close, then Near, then Far, all prone. Feats: Parry [8] 1 melee/Round; Fierce (cannot be prone; dodge/parry/Stealth vs it Disadvantage).", "status": [], "actions": [{"name": "Chop", "hit": 10, "damage": "1D10", "note": "Close"}, {"name": "Pounce", "hit": 9, "damage": "1D8", "note": "Run to farthest"}, {"name": "Headbutt", "hit": null, "damage": "1D8", "note": "Close, most Hearts, ignores Armor"}, {"name": "Spinning Axe", "hit": 8, "damage": "1D10", "note": "All Close"}]}, {"name": "Enraged Brutaur (Boss)", "hearts": 25, "maxHearts": 25, "stamina": 2, "armor": 2, "threat": 4, "notes": "Boss phase 2: Threat = number of PCs (preset 4), Hearts 5+5 per PC (preset 25 for 4 PCs; edit). Keeps phase-1 feats and Trample special.", "status": [], "actions": [{"name": "Brutal Chop", "hit": 10, "damage": "2D6", "note": "Close, push Near + prone"}, {"name": "Kick & Slash", "hit": 8, "damage": "1D8", "note": "Up to 2 Close"}, {"name": "Brutal Pounce", "hit": 10, "damage": "2D6", "note": "Run to farthest, prone"}, {"name": "Roar!", "hit": null, "damage": "0", "note": "All Near: Will roll or Fear + Confusion + prone"}, {"name": "Throw", "hit": null, "damage": "1D8", "note": "Grab Close: Strength roll or thrown into Far PC, both take it ignoring Armor + prone"}, {"name": "Frenzy", "hit": null, "damage": "1D8", "note": "Close, most Hearts, ignores Armor; recovers equal Hearts"}]}, {"name": "Rokko's Crystal (Boss)", "hearts": 25, "maxHearts": 25, "stamina": 1, "armor": 0, "threat": 1, "notes": "Boss part: Threat 0, no initiative; acts when damaged (Retaliation). Only targetable from atop head; defeating it defeats Rokko. Special (1 Stamina): Roll 2D4 Earth all Near, prone + Stun 1D4, move Far with all parts. Treasure: large silver chest; crystal 3 slots, worth 3 Zin. Stone: heavy weapons +2 damage.", "status": [], "actions": [{"name": "Shake", "hit": null, "damage": "0", "note": "PCs on head: Strength roll or prone"}, {"name": "Itch", "hit": null, "damage": "0", "note": "Next arm Turn uses Slam vs PC on head"}, {"name": "Rockslide", "hit": 10, "damage": "1D4", "note": "Earth, PCs on head, prone"}, {"name": "Reflected Light", "hit": null, "damage": "0", "note": "Last attacker: Will roll or Blind + Stun 1D4 Rounds"}]}, {"name": "Rokko's Right Arm (Boss)", "hearts": 30, "maxHearts": 30, "stamina": 2, "armor": 3, "threat": 3, "notes": "Boss part: arms move together; when one arm falls other gains +1 Threat, re-roll initiative; both arms down = Rokko defeated. Special (1 Stamina): Big Smash 4D4 Earth Close chosen by GM, prone + Stun 1D4, skip next Turn. Stone: heavy weapons +2 damage.", "status": [], "actions": [{"name": "Slam", "hit": null, "damage": "2D4", "note": "Earth, Close, push Near + prone"}, {"name": "Hurl", "hit": null, "damage": "2D4", "note": "Close: Strength roll or thrown into Far PC, both take it + prone"}, {"name": "Smash", "hit": 9, "damage": "2D4", "note": "Earth, all Close not on head, prone"}, {"name": "Catapult", "hit": 8, "damage": "3D4", "note": "Earth, Far"}, {"name": "Repair", "hit": null, "damage": "0", "note": "Recover 3D4 Hearts or 1 Stamina"}, {"name": "Crush", "hit": 10, "damage": "2D4", "note": "Earth, Close highest Armor, ignores Armor"}]}, {"name": "Rokko's Left Arm (Boss)", "hearts": 30, "maxHearts": 30, "stamina": 2, "armor": 3, "threat": 3, "notes": "Boss part: see Right Arm. Special (1 Stamina): Earthquake, all Near Agility roll or 1D4 Earth ignoring Armor + prone; skip next Turn. Stone: heavy weapons +2 damage.", "status": [], "actions": [{"name": "Slam", "hit": null, "damage": "2D4", "note": "Earth, Close, push Near + prone"}, {"name": "Shield", "hit": null, "damage": "0", "note": "Next attack vs either arm has Disadvantage"}, {"name": "Swipe", "hit": 10, "damage": "1D4", "note": "Earth, all Near not on head; if damaged push Near + prone"}, {"name": "Repair", "hit": null, "damage": "0", "note": "Recover 3D4 Hearts or 1 Stamina"}, {"name": "Catapult", "hit": 8, "damage": "3D4", "note": "Earth, Far"}, {"name": "Grab", "hit": null, "damage": "1", "note": "Earth, Near, grab; Strength with Disadvantage to free"}]}, {"name": "Dragor — Grounded (Boss)", "hearts": 60, "maxHearts": 60, "stamina": 4, "armor": 2, "threat": 4, "notes": "Boss: Hearts 15×PCs (preset 60 for 4; edit), Threat X: first Turn + after every PC. Colossal (no prone), abilities 10. Grounded: parry vs it Disadvantage, dodge -1; crit makes it fly (use Flying card, same Hearts). Specials (1 Stamina): Snatch 1 ignoring Armor + grab/fly/drop; Swallow 2D6 + 1D6 Fire/Turn inside; Inferno 1D12 Fire all Near + Burn (half Hearts or less); Molten Scales 1D6 Fire to Close attackers till Round end (half or less). Treasure: large bronze+silver+gold chests.", "status": [], "actions": [{"name": "Bite", "hit": null, "damage": "2D6", "note": "Close; if damaged Burn 1D6 Rounds"}, {"name": "Mighty Roar", "hit": null, "damage": "0", "note": "All Far: Will roll or Fear + Confusion + prone"}, {"name": "Fire Breath", "hit": 10, "damage": "1D6", "note": "Fire, all Close; if damaged Burn 1D6 Rounds; then flies"}, {"name": "Tail Whip", "hit": null, "damage": "1D6", "note": "Close, thrown into Near PC; both 1D6 ignoring Armor + prone"}, {"name": "Leap", "hit": 9, "damage": "2D6", "note": "Jump to farthest; then flies"}, {"name": "Wait", "hit": null, "damage": "0", "note": "Next attacker Disadvantage; if they fail, 1D6 to them"}]}, {"name": "Dragor — Flying (Boss)", "hearts": 60, "maxHearts": 60, "stamina": 4, "armor": 2, "threat": 4, "notes": "Boss: same Dragor as Grounded card (Hearts 15×PCs, preset 60; Threat X). Flying: melee vs it Disadvantage, ranged -1; crit grounds it. Specials and treasure as Grounded card.", "status": [], "actions": [{"name": "Flamethrower", "hit": null, "damage": "1D10", "note": "Fire, Near; if damaged Burn 1D6 Rounds"}, {"name": "Smoke Breath", "hit": null, "damage": "0", "note": "All Far: Vitality roll or Blind 1D6 Rounds"}, {"name": "Hail of Fire", "hit": 10, "damage": "1D6", "note": "Fire, all Near"}, {"name": "Swoop", "hit": null, "damage": "1D10", "note": "Fly to farthest, prone; then grounded"}, {"name": "Wingbeat", "hit": null, "damage": "0", "note": "All Far: Agility roll or drop weapon, push Far + prone"}, {"name": "Quake", "hit": null, "damage": "1D6", "note": "Become grounded; all Close ignoring Armor; if damaged Stun 1D6 Rounds"}]}, {"name": "Dire Wolf (homebrew)", "hearts": 14, "maxHearts": 14, "stamina": 1, "armor": 0, "threat": 1, "notes": "Fast, hunts in packs.", "status": [], "actions": [{"name": "Bite", "hit": 9, "damage": "1D8", "note": "Close"}, {"name": "Pounce", "hit": 8, "damage": "1D6", "note": "Knock prone"}, {"name": "Howl", "hit": null, "damage": "0", "note": "Call the pack"}, {"name": "Bite", "hit": 9, "damage": "1D8", "note": "Close"}]}, {"name": "Cultist (homebrew)", "hearts": 10, "maxHearts": 10, "stamina": 2, "armor": 0, "threat": 1, "notes": "Servant of the Scourge.", "status": [], "actions": [{"name": "Ritual dagger", "hit": 8, "damage": "1D6", "note": "Close"}, {"name": "Dark bolt", "hit": 8, "damage": "1D8", "note": "Near, cannot be parried"}, {"name": "Hex", "hit": 7, "damage": "1D4", "note": "Confusion"}, {"name": "Dark bolt", "hit": 8, "damage": "1D8", "note": "Near"}]}, {"name": "Ogre Brute (homebrew)", "hearts": 30, "maxHearts": 30, "stamina": 2, "armor": 2, "threat": 2, "notes": "Slow, devastating.", "status": [], "actions": [{"name": "Club", "hit": 8, "damage": "2D6", "note": "Close, cannot be parried"}, {"name": "Throw boulder", "hit": 7, "damage": "2D4", "note": "Far"}, {"name": "Stomp", "hit": 8, "damage": "1D10", "note": "All Close Champions"}, {"name": "Roar", "hit": null, "damage": "0", "note": "Fear check"}, {"name": "Club", "hit": 8, "damage": "2D6", "note": "Close"}, {"name": "Grab and squeeze", "hit": 7, "damage": "1D8", "note": "Grapple"}]},{"name": "Bogus (Radia)", "hearts": 12, "maxHearts": 12, "stamina": 1, "armor": 0, "threat": 1, "notes": "Special (1 Stamina): Counterspell (reaction). Feats: Elemental Affinity (random element except Darkness/Light; its damage type); Levitation (melee vs it Disadvantage; Counterspell removes).", "status": [], "actions": [{"name": "Arcane Missile", "hit": null, "damage": "1D6", "note": "Elemental, Far"}, {"name": "Attack Spell", "hit": 10, "damage": "1D8", "note": "Elemental, Near, ignores Armor"}, {"name": "Explosive Spell", "hit": 10, "damage": "1D4", "note": "Elemental, all Close, ignores Armor, pushed Near"}, {"name": "Teleport", "hit": 10, "damage": "1D6", "note": "Elemental; cast Teleport, then Close"}]}, {"name": "Cursed Armor (Radia)", "hearts": 12, "maxHearts": 12, "stamina": 0, "armor": 3, "threat": 1, "notes": "Feats: Nightvision; Full Metal (resistant Fire; sneak attacks don't ignore Armor).", "status": [], "actions": [{"name": "Halberd", "hit": 10, "damage": "1D10", "note": "Close"}, {"name": "Bash", "hit": null, "damage": "1D4", "note": "Close; if damaged prone + pushed Near"}, {"name": "Lunging Strike", "hit": 9, "damage": "1D10", "note": "Near"}, {"name": "Disarm", "hit": null, "damage": "0", "note": "Close: Agility or drop wielded weapon, thrown Near"}, {"name": "Guard", "hit": null, "damage": "0", "note": "+3 Armor until next Turn"}, {"name": "Spinning Halberd", "hit": 9, "damage": "1D8", "note": "Up to 2 Close"}]}, {"name": "Fungor (Radia)", "hearts": 9, "maxHearts": 9, "stamina": 0, "armor": 0, "threat": 1, "notes": "Feat: Noxious Cloud (when defeated, a Close PC: Vitality or Poison 1D4 Rounds).", "status": [], "actions": [{"name": "Mushblade", "hit": null, "damage": "1D8", "note": "Close"}, {"name": "Spores", "hit": null, "damage": "0", "note": "Close: Vitality or Poison 1D4 Rounds"}, {"name": "Kneecap", "hit": 8, "damage": "1D8", "note": "Close, prone, ignores Armor, cannot be parried"}, {"name": "Stone Throw", "hit": null, "damage": "1D6", "note": "Near"}, {"name": "Mush Pit", "hit": null, "damage": "1D4", "note": "Close most Hearts; each other Near fungor also 1D4"}, {"name": "Chase", "hit": null, "damage": "1D6", "note": "Run to farthest"}]}, {"name": "Strafungor (Radia)", "hearts": 20, "maxHearts": 20, "stamina": 2, "armor": 1, "threat": 2, "notes": "Specials (1 Stamina): Sprout (generate fungor, last initiative); Merge (2 fungors into strafungor). Feats: Dodge [6] 1/Round; Toxic Cloud (defeated: all Close Vitality or Poison+Confusion 1D4).", "status": [], "actions": [{"name": "Mushspear", "hit": null, "damage": "1D10", "note": "Close"}, {"name": "Toxic Spores", "hit": null, "damage": "0", "note": "All Near: Vitality or Poison+Confusion 1D4 Rounds"}, {"name": "Spear Throw", "hit": 10, "damage": "1D10", "note": "Far"}, {"name": "Mushsweep", "hit": 10, "damage": "1D8", "note": "All Close, prone, cannot be parried"}]}, {"name": "Undero (Radia)", "hearts": 14, "maxHearts": 14, "stamina": 1, "armor": 2, "threat": 1, "notes": "Earth affinity. Specials (1 Stamina): Pickaxe Drill 2D4 chosen Close, -1 Armor until repaired, shield parry breaks shield; Stoneskin 2D4 Close, +4 Armor till Round end. Feat: Nightvision.", "status": [], "actions": [{"name": "Pickaxe", "hit": null, "damage": "2D4", "note": "Close"}, {"name": "Rolling Charge", "hit": 8, "damage": "2D4", "note": "Farthest; if damaged prone + pushed Near; cannot be parried"}, {"name": "Crystal Shards", "hit": null, "damage": "1D4+1", "note": "Earth, Near"}, {"name": "Crystal Grip", "hit": 10, "damage": "1D4", "note": "Earth, Close, Freeze 1D4 Rounds, cannot be parried"}]}, {"name": "Arocknid (Radia)", "hearts": 20, "maxHearts": 20, "stamina": 1, "armor": 2, "threat": 2, "notes": "Special (1 Stamina): Magic Absorption (reaction Counterspell). Feats: Crystalback (resistant all elements); Dark Crawler (Stealth vs it Disadvantage, nightvision, climbs, can't be prone).", "status": [], "actions": [{"name": "Quick Strike", "hit": null, "damage": "1D8", "note": "Close, cannot be dodged"}, {"name": "Crystal Bite", "hit": 8, "damage": "1D10", "note": "Close; if damaged Poison 1D6 Rounds"}, {"name": "Leg Strikes", "hit": null, "damage": "1D4", "note": "Up to 3 Close"}, {"name": "Crystal Web", "hit": null, "damage": "0", "note": "Near: Agility or Freeze (webbed); action+Strength frees"}, {"name": "Jump", "hit": 9, "damage": "1D8", "note": "Move Close to farthest"}, {"name": "Scuttle", "hit": null, "damage": "1D4", "note": "Most Hearts, retreat Near"}]}, {"name": "Revok (Radia)", "hearts": 22, "maxHearts": 22, "stamina": 1, "armor": 2, "threat": 2, "notes": "Earth affinity. Special (1 Stamina): Rolling Charge 1D8 to Close, then Near, then Far, all prone, cannot be parried. Feats: Rolling Dodge [8] 1/Round + move Near; Concussion (4+ damage from it also Stun 1 Round).", "status": [], "actions": [{"name": "Bite", "hit": null, "damage": "1D8", "note": "Close"}, {"name": "Roll Away", "hit": null, "damage": "1D4", "note": "Close, retreat Far"}, {"name": "Jumping Crush", "hit": 10, "damage": "1D8", "note": "Farthest"}, {"name": "Landslide", "hit": null, "damage": "1D4", "note": "Earth, all Close, Blind 1D4 Rounds"}, {"name": "Tail Slap", "hit": 10, "damage": "1D8", "note": "Up to 2 Close"}, {"name": "Curl Up", "hit": null, "damage": "0", "note": "Move Near; no damage until next Turn"}]}, {"name": "Land Shark (Radia)", "hearts": 18, "maxHearts": 18, "stamina": 1, "armor": 1, "threat": 2, "notes": "Earth affinity. Special (1 Stamina): Drag Underground 1D12 chosen, Blind+Freeze+Silence while under; action+Strength digs up. Feat: Apex Predator (-1 dodge/parry vs it; can't be prone; hard to spot).", "status": [], "actions": [{"name": "Bite", "hit": null, "damage": "1D12", "note": "Close"}, {"name": "Sandstorm", "hit": null, "damage": "0", "note": "All Near: Vitality or Blind 1D4 Rounds"}, {"name": "Diving Attack", "hit": 10, "damage": "1D12", "note": "Move Close to farthest"}, {"name": "Burrow", "hit": null, "damage": "0", "note": "Underground, untargetable till next Turn; next parry/dodge vs it Disadvantage"}]}, {"name": "Pendraug (Radia)", "hearts": 25, "maxHearts": 25, "stamina": 1, "armor": 1, "threat": 2, "notes": "Darkness affinity. Special (1 Stamina): Pengu Hug 3D4 grab Near chosen, Strength or damage ignoring Armor, thrown Near + prone, cannot be parried. Feats: Regeneration +1 Heart/Turn; Frozen Club drop on D20 roll of 1.", "status": [], "actions": [{"name": "Icy Bonk", "hit": null, "damage": "1D10", "note": "Ice, Close"}, {"name": "Chilling Shriek", "hit": null, "damage": "1D4", "note": "Darkness, all Near: Will or damage + Fear"}, {"name": "Snowball", "hit": null, "damage": "2D4", "note": "Ice, Far"}, {"name": "Frozen Club", "hit": 10, "damage": "3D4", "note": "Ice, Close, Freeze 1D4 Rounds"}, {"name": "Headbutt", "hit": null, "damage": "2D4", "note": "Close, pushed Near + prone"}, {"name": "Icy Sweep", "hit": 8, "damage": "1D10", "note": "Ice, all Close"}]}, {"name": "Scourge Knight (Radia)", "hearts": 20, "maxHearts": 20, "stamina": 2, "armor": 3, "threat": 2, "notes": "Darkness affinity. Special (1 Stamina): Darkfire 2D6 Darkness chosen Close, Burn+Fear 1D6, cannot be parried. Feats: resistant Fire, nightvision; Knight Parry [8] 1 melee/Round (+1 per other Close knight).", "status": [], "actions": [{"name": "Searing Slash", "hit": null, "damage": "1D10", "note": "Fire, Close"}, {"name": "Dark Missile", "hit": 10, "damage": "1D10", "note": "Darkness, Near, Fear 1D6 Rounds"}, {"name": "Dark Flurry", "hit": 8, "damage": "1D6", "note": "Close; repeat 3 times, different targets if possible"}, {"name": "Surround", "hit": 10, "damage": "1D10", "note": "Fire; jump to farthest, push them Close to closest Monster"}]}, {"name": "Ogron (Radia)", "hearts": 40, "maxHearts": 40, "stamina": 4, "armor": 0, "threat": 3, "notes": "Specials (1 Stamina): Ogrocadabra! [10] cast any spell; Counterspell reaction. Feats: Big (parry vs it Disadvantage); Cunning (talks; CHA/KNO/PER 9; Disguise at will out of combat).", "status": [], "actions": [{"name": "Fist", "hit": null, "damage": "2D4", "note": "Close, prone"}, {"name": "Magic Smoke", "hit": null, "damage": "0", "note": "All Far: Vitality or Blind 1D6 Rounds"}, {"name": "Arcane Missiles", "hit": null, "damage": "1D6+1", "note": "Up to 2 Far"}, {"name": "Smack", "hit": null, "damage": "2D4", "note": "Close, pushed Near + Stun 1D4 Rounds"}, {"name": "Might and Magic", "hit": 10, "damage": "1D8", "note": "Close + Near, both pushed Near"}, {"name": "Sleep", "hit": 10, "damage": "0", "note": "Cast Sleep"}]}, {"name": "Mimic (Radia)", "hearts": 30, "maxHearts": 30, "stamina": 2, "armor": 2, "threat": 3, "notes": "Special (1 Stamina): Camouflage (untargetable until it attacks). Feats: Mimic Dodge [6] 1/Round, melee dodge swallows weapon; Shapeshifter (can't be spotted/prone); loot as bronze chest + swallowed weapons.", "status": [], "actions": [{"name": "Chomp", "hit": null, "damage": "1D12", "note": "Close"}, {"name": "Swallow", "hit": 8, "damage": "2D4", "note": "Close, swallow PC, cannot be parried; when damaged spit PC at Near PC, both 1D4"}, {"name": "Ram", "hit": 10, "damage": "3D4", "note": "Far most Hearts, Stun 1D4 Rounds"}, {"name": "Munch", "hit": 10, "damage": "2D4", "note": "Close highest Armor, swallow wielded weapon, cannot be parried"}]}, {"name": "Scarecrow (Radia)", "hearts": 35, "maxHearts": 35, "stamina": 2, "armor": 1, "threat": 3, "notes": "Special (1 Stamina): Fear Feast 1D6 ignoring Armor to all Near with Fear, recovers equal Hearts. Feats: Cold Feet (damage inflicts Fear; Fear on feared = Freeze 1 Round); Dodge [9]; Strawman (weak Fire, heavy +2; ablaze rules).", "status": [], "actions": [{"name": "Rake Slash", "hit": 10, "damage": "1D12", "note": "Close"}, {"name": "Boo!", "hit": null, "damage": "0", "note": "All Near: Will or Fear"}, {"name": "Rake Hurl", "hit": 10, "damage": "1D10", "note": "Far"}, {"name": "Rake Flurry", "hit": null, "damage": "1D4", "note": "Near most Hearts, 3 attacks total"}]}, {"name": "Ursor (Radia)", "hearts": 45, "maxHearts": 45, "stamina": 0, "armor": 0, "threat": 3, "notes": "Feats: Brute (Strength 10; parry vs it Disadvantage); Nightvision.", "status": [], "actions": [{"name": "Claw", "hit": null, "damage": "3D4", "note": "Close, prone"}, {"name": "Maul", "hit": 8, "damage": "4D4", "note": "Close highest Armor"}, {"name": "Charge", "hit": null, "damage": "2D4", "note": "Farthest, prone, pushed Near, ignores Armor, cannot be parried"}, {"name": "Frenzy", "hit": 10, "damage": "2D4", "note": "Close most Hearts; recovers equal Hearts"}, {"name": "Roar", "hit": null, "damage": "0", "note": "All Near: Will or Fear+Confusion 2D4 Rounds"}, {"name": "Bear Hug", "hit": 9, "damage": "3D4", "note": "Close, hug; action+opposed Strength frees; 2D4/Turn while hugging"}]}, {"name": "Mushroom King (Radia)", "hearts": 45, "maxHearts": 45, "stamina": 6, "armor": 1, "threat": 3, "notes": "Boss phase 1: at 0 Hearts switch to Engorged, reroll initiative. Starts with 1 fungor per 2 PCs. Specials (1 Stamina): Sprout fungor; Merge fungors; Consume fungor/strafungor, recover its Hearts.", "status": [], "actions": [{"name": "Mushfist", "hit": 9, "damage": "2D6", "note": "Close"}, {"name": "Toxic Spores", "hit": null, "damage": "0", "note": "All Near: Vitality or Poison+Confusion 1D4 Rounds"}, {"name": "Spore Throw", "hit": 9, "damage": "2D6", "note": "Far"}, {"name": "Belly Bump", "hit": 9, "damage": "2D4", "note": "Close most Hearts, push Far + prone"}]}, {"name": "Engorged Mushroom King (Radia)", "hearts": 30, "maxHearts": 30, "stamina": 4, "armor": 1, "threat": 4, "notes": "Boss phase 2: Threat = PCs (preset 4), Hearts 10+5/PC (preset 30). Special (1 Stamina): Absorb fungor/strafungor +1 Threat, gain its Hearts. Feats: parry vs it Disadvantage; Fungor Parry [4+] any/Round; Close attackers Poison check.", "status": [], "actions": [{"name": "Mushfist", "hit": 10, "damage": "2D6", "note": "Close"}, {"name": "Slap", "hit": null, "damage": "1D8", "note": "Near, Stun 1D4 Rounds"}, {"name": "Smash", "hit": 8, "damage": "2D4", "note": "All Close"}, {"name": "Throw", "hit": null, "damage": "2D4", "note": "Close: Agility or thrown at Far PC, both take it"}]}, {"name": "Oasis Worm (Radia)", "hearts": 60, "maxHearts": 60, "stamina": 3, "armor": 2, "threat": 4, "notes": "Earth affinity, boss. Specials (1 Stamina): Sinkhole 1D6 Earth all Far Strength or dragged Close+prone; Drag Under 2D6 random, Blind+Freeze+Silence; Mirage chosen Knowledge or Confusion+Stun 1D6. Feats: Gargantuan; Underground (untargetable, surfaces to attack); Ruse (Illusion at will).", "status": [], "actions": [{"name": "Ambush", "hit": 11, "damage": "2D6", "note": "Most Hearts, then underground, cannot be parried"}, {"name": "Belly Flop", "hit": 10, "damage": "1D8", "note": "Earth, random + Close to them, pushed Near+prone, cannot be parried"}, {"name": "Tremors", "hit": null, "damage": "1D4", "note": "All Far: Agility or damage ignoring Armor + prone; underground"}, {"name": "Sandstorm", "hit": null, "damage": "0", "note": "All Far: Vitality or Blind 1D6 Rounds; underground"}, {"name": "Dive Jump", "hit": 9, "damage": "2D6", "note": "Random, then farthest from them (2D6 each); underground"}, {"name": "Tail Slap", "hit": 10, "damage": "2D4", "note": "Random, push Far+prone; underground"}]}, {"name": "Djinni (Radia)", "hearts": 40, "maxHearts": 40, "stamina": 5, "armor": 0, "threat": 4, "notes": "Darkness affinity, boss: Threat = PCs (preset 4), Hearts 10xPCs (preset 40). Specials (1 Stamina): Not Dead Yet; Sickle Disarm 2D6; Temptation 1D6 Darkness; Sickle Whirlwind; Sickle Hook. Feats: teleport at will, nightvision; Dodjinni [10] any/Round; grants wish when defeated, drops Crescent Moons.", "status": [], "actions": [{"name": "Sickle Slash", "hit": 10, "damage": "2D6", "note": "Close"}, {"name": "Get Over Here!", "hit": null, "damage": "1D6", "note": "Far, pull Close+prone"}, {"name": "Poof!", "hit": null, "damage": "0", "note": "Vanish untargetable till next Turn"}, {"name": "Furious Slash", "hit": 10, "damage": "1D6", "note": "All Close"}, {"name": "Sickle Flurry", "hit": null, "damage": "1D6", "note": "Close most Hearts, 3 attacks total"}, {"name": "Teleport Drop", "hit": null, "damage": "1", "note": "Close lifted/dropped, ignores Armor, cannot be parried"}]}, {"name": "Zoregast (Radia)", "hearts": 55, "maxHearts": 55, "stamina": 5, "armor": 1, "threat": 4, "notes": "Thunder affinity, boss: Threat X, acts first + after every PC (preset Threat 4). Thunder rolls per book. Specials (1 Stamina): Abracadabra! [11] any spell; Thunderstorm (12 thunder rolls); Heart of the Storm; Counterspell. Feats: Magic Armor/Shield [11], Levitation, Flash, drops Staff of Gora.", "status": [], "actions": [{"name": "Staff of Gora", "hit": null, "damage": "1D10+2", "note": "Thunder, Close; 3 thunder rolls"}, {"name": "Chain Lightning", "hit": 11, "damage": "0", "note": "Cast Chain Lightning"}, {"name": "Lightning Missile", "hit": null, "damage": "1D8+2", "note": "Thunder, Far; 3 thunder rolls"}, {"name": "Thunder Explosion", "hit": 10, "damage": "1D8+2", "note": "Thunder, all Close, push Near+prone"}, {"name": "Thunderbolt", "hit": 11, "damage": "0", "note": "Cast Thunderbolt"}, {"name": "Lightning Strikes", "hit": null, "damage": "0", "note": "6 thunder rolls"}]}, {"name": "Dinor (Radia)", "hearts": 60, "maxHearts": 60, "stamina": 4, "armor": 4, "threat": 3, "notes": "Boss: add Dinor Tail. Tail down: -2 Armor, +1 Threat. Specials (1 Stamina): Stampede 2D4 x3 ranges; Big Bite 2D6 grab; Hypnotic Plumage; Tail Slam 1D6 all Close. Feats: resistant all elements; parry vs it Disadvantage; scales forge Dinor Armor.", "status": [], "actions": [{"name": "Maul", "hit": null, "damage": "2D6", "note": "Close"}, {"name": "Jump Attack", "hit": 10, "damage": "2D4", "note": "Move Close to farthest; if damaged prone"}, {"name": "Dinoroar", "hit": null, "damage": "0", "note": "All Near: Will or Confusion+Fear 2D4 Rounds"}, {"name": "Stomp", "hit": 9, "damage": "2D4", "note": "All Close, prone"}, {"name": "Smack", "hit": null, "damage": "1D6", "note": "Close; if damaged thrown at Near PC, both 1D6+prone"}, {"name": "Gnaw", "hit": 10, "damage": "1D6", "note": "Close most Hearts, 3 attacks total"}]}, {"name": "Dinor Tail (Radia)", "hearts": 35, "maxHearts": 35, "stamina": 0, "armor": 2, "threat": 2, "notes": "Boss part. Feats: heavy weapons +2 damage to it; ranged vs it Disadvantage.", "status": [], "actions": [{"name": "Tail Slap", "hit": 9, "damage": "2D4", "note": "Near, cannot be parried"}, {"name": "Tail Sweep", "hit": 8, "damage": "2D4", "note": "All Close, cannot be parried"}, {"name": "Tail Smash", "hit": 9, "damage": "2D4", "note": "Close, Stun 1D4 Rounds, cannot be parried"}, {"name": "Tail Whip", "hit": 10, "damage": "2D4", "note": "Near, push Far+prone, cannot be parried"}, {"name": "Tail Deflection", "hit": null, "damage": "0", "note": "Next attack vs Tail/Dinor Disadvantage"}, {"name": "Regeneration", "hit": null, "damage": "0", "note": "Dinor + Tail recover 2D6 Hearts"}]}, {"name": "Tower Knight (Radia)", "hearts": 70, "maxHearts": 70, "stamina": 4, "armor": 3, "threat": 3, "notes": "Boss: add Giant Shield; shield down +1 Threat. Specials (1 Stamina): Trampling Charge 2D4/3D4/4D4; Molten Lava; Crush 2D6 grab; Punch the Ground 3D4 (shield down). Feats: Giant, nightvision, resistant Fire, Giant Shield Parry [10].", "status": [], "actions": [{"name": "Iron Fist", "hit": 10, "damage": "3D4", "note": "Close"}, {"name": "Ram", "hit": null, "damage": "2D4", "note": "Farthest, prone"}, {"name": "Iron Grip", "hit": 10, "damage": "2D4", "note": "Close; if damaged Stun 1D4 Rounds"}, {"name": "Pummel", "hit": null, "damage": "1D6", "note": "Close most Hearts, 3 attacks total"}, {"name": "Iron Boot", "hit": 10, "damage": "2D4", "note": "Close, push Near+prone"}, {"name": "Throw", "hit": null, "damage": "1D6", "note": "Close highest Armor: opposed Strength or thrown at Near PC, both ignoring Armor+prone"}]}, {"name": "Giant Shield (Radia)", "hearts": 35, "maxHearts": 35, "stamina": 1, "armor": 6, "threat": 2, "notes": "Boss part. Special (1 Stamina): Magic Armor on self + Tower Knight. Feats: resistant all elements; sneak attacks don't ignore Armor.", "status": [], "actions": [{"name": "Shield Slam", "hit": 9, "damage": "2D4", "note": "Close, push Near+prone"}, {"name": "Tower Defense", "hit": null, "damage": "0", "note": "Next attack vs Shield/Knight Disadvantage"}, {"name": "Bash", "hit": 8, "damage": "1D4", "note": "Near, Stun 1D4 Rounds, cannot be parried"}, {"name": "Clang!", "hit": null, "damage": "0", "note": "All Near: Vitality Disadvantage or Confusion 1D4 Rounds"}]}, {"name": "Vardas (Radia)", "hearts": 35, "maxHearts": 35, "stamina": 6, "armor": 3, "threat": 4, "notes": "Boss: Threat = PCs (preset 4), Hearts 30+HOPE (preset 35, edit). Wields Twilight Sword: specials (1 Stamina) Twilight Slash [10] 1D12 Twilight chosen Close; Twilight Missile [10] 1D10 Far; Flurry [10] 1D8 x3; Focus recover 1D6 Stamina; Spinning Sword [10] 1D4 all Far; To Me! recall sword. Feats: abilities 10, nightvision, Cunning Dodge [10], Parry [10] wielding, resistant all elements wielding.", "status": [], "actions": [{"name": "Strike", "hit": 10, "damage": "1D12", "note": "Close"}, {"name": "Disarm", "hit": null, "damage": "0", "note": "Close: opposed Agility or weapon thrown Near"}, {"name": "Surround", "hit": 10, "damage": "1D12", "note": "Jump to farthest, push Close to closest Monster"}, {"name": "Flurry", "hit": 10, "damage": "1D8", "note": "Close, 3 attacks, different targets if possible"}]}, {"name": "True Scourge (Radia)", "hearts": 95, "maxHearts": 95, "stamina": 9, "armor": 2, "threat": 5, "notes": "Final boss: Threat X, first 2 Turns + after every PC (preset 5), Hearts 55+10/PC (preset 95). Specials (1 Stamina): Twilight Beam [11] 1D12; Rise and Fall; Void Vortex 1D8 Darkness; Agony/Torment at 33 Hearts or less. Ruin thresholds 55/44/33/22/11/0 per book. Feats: Colossal, abilities 11, resistant elements except Light, Vendetta [11].", "status": [], "actions": [{"name": "Claws", "hit": 11, "damage": "2D6", "note": "Close"}, {"name": "Scream of Pain", "hit": null, "damage": "0", "note": "All Far: opposed Will or prone+Fear+Silence 1D6 Rounds"}, {"name": "Leaping Attack", "hit": 11, "damage": "2D6", "note": "Jump to furthest"}, {"name": "Dark Beam", "hit": 11, "damage": "1D8", "note": "Darkness, Far, ignores Armor; if damaged Burn 1D6 Rounds"}, {"name": "Dark Wings", "hit": null, "damage": "0", "note": "All Far: opposed Vitality or drop weapon, pushed Far+prone"}, {"name": "Dark Hold", "hit": 11, "damage": "2D4", "note": "Closest, grabbed; escape or thrown Near 1D6+prone; cannot be parried"}]}];
 function kEnemies(k) {
   if (!canEditCamp(k)) return '';
-  const list = k.enemies.map(e => `<li class="${e.hearts <= 0 ? 'done' : ''}"><span class="grow"><b>${esc(e.name)}</b> <span class="tag">Threat ${e.threat}</span><br>
-    <span class="small muted">Hearts ${e.hearts}/${e.maxHearts} · Stamina ${e.stamina} · Armor ${e.armor}${e.notes ? ` · ${esc(e.notes)}` : ''}</span></span>
-    <span class="stepper"><button data-act="k-enemyhp" data-id="${esc(e.id)}" data-d="-1" aria-label="Damage ${esc(e.name)}">−</button><b>${e.hearts}</b><button data-act="k-enemyhp" data-id="${esc(e.id)}" data-d="1" aria-label="Heal ${esc(e.name)}">+</button></span>
-    <button class="btn sm" data-act="k-enemyroll" data-id="${esc(e.id)}">${IC.dice} Action</button>
+  const list = k.enemies.map(e => {
+    const pct = e.maxHearts > 0 ? Math.max(0, Math.min(100, Math.round(e.hearts / e.maxHearts * 100))) : 0;
+    const dead = e.hearts <= 0;
+    const pips = '●'.repeat(Math.min(e.threat, 6)) + (e.threat > 6 ? '+' : '');
+    const detail = `${e.notes ? `<span class="small muted" style="display:block">${esc(e.notes)}</span>` : ''}
+      <span class="small muted" style="display:block">${e.actions.map((a, i) => `${i + 1}. ${esc(a.name)}${a.hit ? ` [${a.hit}]` : ''} ${esc(a.damage)}${a.note ? ` (${esc(a.note)})` : ''}`).join(' · ')}</span>`;
+    return `<li class="ecard ${dead ? 'defeated' : ''}">
+    <div class="ehead"><b class="ename">${esc(e.name)}</b><span class="tag">Threat ${e.threat}</span><span class="pips-t" aria-hidden="true">${pips}</span>${dead ? '<span class="tag" style="color:var(--bad)">Defeated</span>' : ''}</div>
+    <div class="estats"><span style="color:var(--heart)">${IC.heart} ${e.hearts}/${e.maxHearts}</span>
+      <span class="hbar ${pct <= 30 ? 'low' : ''}" role="img" aria-label="Hearts ${e.hearts} of ${e.maxHearts}"><i style="width:${pct}%"></i></span>
+      <span class="small muted">Stamina ${e.stamina} · Armor ${e.armor}</span>
+      ${(e.status && e.status.length) ? e.status.map(x => `<span class="stchip" style="--sc:${STAT[x.k].c}">${STAT[x.k].n}${x.rounds ? ` ${x.rounds}r` : ''}</span>`).join('') : ''}</div>
+    <div class="eacts"><span class="stepper"><button data-act="k-enemyhp" data-id="${esc(e.id)}" data-d="-1" aria-label="Damage ${esc(e.name)}">−</button><b>${e.hearts}</b><button data-act="k-enemyhp" data-id="${esc(e.id)}" data-d="1" aria-label="Heal ${esc(e.name)}">+</button></span>
+    <button class="btn sm pri" data-act="k-enemyroll" data-id="${esc(e.id)}" ${dead ? 'disabled' : ''}>${IC.dice} Action</button>
     <button class="btn sm ghost" data-act="k-enemystatus" data-id="${esc(e.id)}">Status</button>
     <button class="btn sm ghost" data-act="k-enemyedit" data-id="${esc(e.id)}">Edit</button>
-    <button class="ib sm" data-act="k-enemydel" data-id="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${IC.trash}</button>
-    ${(e.status && e.status.length) ? `<span style="flex-basis:100%">${e.status.map(x => `<span class="tag" style="color:${STAT[x.k].c}">${STAT[x.k].n}${x.rounds ? ` ${x.rounds}r` : ''}</span>`).join(' ')}</span>` : ''}
-    <span class="small muted" style="flex-basis:100%">${e.actions.map((a, i) => `${i + 1}. ${esc(a.name)}${a.hit ? ` [${a.hit}]` : ''} ${esc(a.damage)}${a.note ? ` (${esc(a.note)})` : ''}`).join(' · ')}</span></li>`).join('');
+    <button class="ib sm" data-act="k-enemydel" data-id="${esc(e.id)}" aria-label="Delete ${esc(e.name)}">${IC.trash}</button></div>
+    ${dead ? `<details><summary>Actions and notes</summary>${detail}</details>` : detail}</li>`;
+  }).join('');
   const alive = k.enemies.filter(e => e.hearts > 0), totThreat = alive.reduce((a, e) => a + e.threat, 0), party = members(k).length;
   const guide = !party ? 'Add Champions to see encounter balance.' : totThreat === 0 ? `Party of ${party}: aim for total Threat ${party}–${Math.ceil(party * 1.5)}.` : totThreat < party ? `Total Threat ${totThreat} vs ${party} Champions: easy (aim ${party}–${Math.ceil(party * 1.5)}).` : totThreat <= party * 1.5 ? `Total Threat ${totThreat} vs ${party} Champions: balanced.` : `Total Threat ${totThreat} vs ${party} Champions: extremely challenging (over 1.5× party).`;
   return `<section class="panel" data-t="gm"><h2 class="ph">Enemies</h2>
     <p class="small muted" style="margin-top:0">GM only. Roll a D${''}4/D6 action matrix, track Hearts, Stamina, Armor and Threat. ${esc(guide)}</p>
-    ${k.enemies.length ? `<ul class="dlist">${list}</ul>` : '<p class="small muted">No enemies yet. Add a premade or build your own.</p>'}
+    ${k.enemies.length ? `<ul class="dlist">${list}</ul>` : '<div class="empty-state"><p>No enemies yet.</p><div class="row"><button class="btn sm" data-act="k-enemyadd">Add enemy</button></div></div>'}
     <div class="row"><button class="btn sm" data-act="k-enemyadd">${IC.plus} Add enemy</button>${k.enemies.some(e => e.status && e.status.length) ? '<button class="btn sm ghost" data-act="k-enemytick">Tick status −1 Round</button>' : ''}</div></section>`;
 }
 /* ---------- GM generators, loot, world entries (original tables) ---------- */
@@ -3747,7 +3917,7 @@ function lootRoll(tier) {
 }
 function kGen(k) {
   if (!canEditCamp(k)) return '';
-  return `<section class="panel" data-t="gm"><h2 class="ph">GM generators</h2>
+  return `<section class="panel muted-panel" data-t="gm"><h2 class="ph">GM generators</h2>
     <p class="small muted" style="margin-top:0">One tap, logged to the campaign. Original tables inspired by the book's chapters.</p>
     <div class="row" style="flex-wrap:wrap">${[['npc','NPC'],['landmark','Landmark'],['chest','Treasure chest'],['weather','Weather'],['travel','Travel event']].map(([g,l]) => `<button class="btn sm" data-act="k-gen" data-g="${g}">${IC.dice} ${l}</button>`).join('')}
     <button class="btn sm ghost" data-act="k-cost">Success at a Cost</button></div></section>`;
@@ -4140,7 +4310,7 @@ async function deleteCampaign(k) { if (!canEditCamp(k)) { toast('Only the GM can
   pushDeleted('camp', k);
   members(k).filter(c => !c._remote).forEach(c => { c.hope = k.hope; c.hopePeak = Math.max(c.hopePeak, k.hopePeak); c.campaignId = null; sess(c); touch(c); });
   S.campaigns = S.campaigns.filter(x => x.id !== k.id); Repo.removed('camp', k.id);
-  saveNow(); go('roster'); toast('Campaign deleted');
+  saveNow(); go('roster'); toast('Campaign deleted', { undo: true });
 }
 async function openInvite(k) { if (!canEditCamp(k)) { toast('Only the GM can invite players'); return; }
   if (!Online.user) { openOnline(); toast('Sign in to sync first — invites need your account'); return; }
@@ -4177,7 +4347,7 @@ Object.assign(ACT, {
   'k-gmnote': t => openGmNote(curCamp(), t.dataset.id),
   'k-enemyadd': () => openEnemy(curCamp()),
   'k-enemyedit': t => openEnemy(curCamp(), t.dataset.id),
-  'k-enemydel': t => { const k = curCamp(); k.enemies = k.enemies.filter(x => x.id !== t.dataset.id); touchCamp(k); render(); },
+  'k-enemydel': t => { const k = curCamp(), e = k.enemies.find(x => x.id === t.dataset.id); k.enemies = k.enemies.filter(x => x.id !== t.dataset.id); touchCamp(k); render(); toast(e ? `${e.name} removed` : 'Enemy removed', { undo: true }); },
   'k-enemyhp': t => { const k = curCamp(), e = k.enemies.find(x => x.id === t.dataset.id); if (e) { e.hearts = clamp(e.hearts + +t.dataset.d, -99, e.maxHearts); touchCamp(k); render(); } },
   'k-enemyroll': t => { const k = curCamp(), e = k.enemies.find(x => x.id === t.dataset.id); if (e) rollEnemyAction(k, e); },
   'k-session': () => newSession(curCamp()),
@@ -5212,7 +5382,7 @@ async function deleteChar(id) {
   pushDeleted('char', c);
   S.chars = S.chars.filter(x => x.id !== id); Repo.removed('char', id); saveNow();
   if (ui.view === 'sheet') go('roster'); else render();
-  toast('Deleted');
+  toast('Deleted', { undo: true });
 }
 /* ---------- Print: an ink-friendly sheet built from the data ---------- */
 function printHTML(c) {
