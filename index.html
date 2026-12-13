@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lkMHm8Gk9gWxtL7iK6jcu9gKAjn10CsMz+pe11l33Ak=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1Q/plQxMY/Qiu6F6wZ/gMZ9owJVDSAQz1kijWm730m8=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -1683,6 +1683,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { 
 
 function render() {
   const app = $('#app');
+  const ae = document.activeElement;
+  const keep = ae && app.contains(ae) && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT') ? { kbind: ae.dataset.kbind, bind: ae.dataset.bind, id: ae.id, start: ae.selectionStart, end: ae.selectionEnd, scroll: ae.scrollTop, val: ae.value } : null;
   if (ui.view === 'sheet' && !cur()) ui.view = 'roster';
   if (ui.view === 'camp' && !curCamp()) ui.view = 'roster';
   if (ui.view === 'wizard' && !ui.wiz) ui.view = 'roster';
@@ -1703,6 +1705,11 @@ function render() {
   }
   if (ui.view === 'sheet') { const c = cur(), k = c && campOf(c); if (k && !canEditCamp(k)) $$('#app [data-act="hope"], #app [data-act="peak"]').forEach(b => { b.disabled = true; b.title = 'Party Hope is GM-only (Last Hope still works)'; }); }
   undoBtn();
+  if (keep) {
+    const sel = keep.kbind !== undefined ? `[data-kbind="${keep.kbind}"]` : keep.bind !== undefined ? `[data-bind="${keep.bind}"]` : keep.id ? '#' + keep.id : null;
+    const el = sel && $(sel, app);
+    if (el) { if (el.value !== keep.val && document.activeElement !== el) el.value = keep.val; el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.start, keep.end); } catch (e) {} el.scrollTop = keep.scroll; }
+  }
 }
 function go(view, id) {
   ui.view = view;
