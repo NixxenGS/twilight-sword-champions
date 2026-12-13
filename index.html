@@ -10,7 +10,7 @@
 <title>Twilight Sword: Champion Sheets</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23127a7c'/%3E%3Cpath d='M32 8l5 9v28h-10V17z' fill='%23fcf7ec'/%3E%3Crect x='18' y='44' width='28' height='5' rx='2' fill='%23fcf7ec'/%3E%3Crect x='29.5' y='49' width='5' height='7' fill='%23fcf7ec'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XV6MbeUIiHIc6CVQJtouaFnp9Nz3x95FZ76NZGHom2g=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YusGjA+mvv5s4yPyCS3/Bz3sDB9b2GMM5F9IUrhcrFY=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob: 'self' https://cdn.jsdelivr.net; worker-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Cinzel and Alegreya, SIL Open Font License 1.1 (github.com/NDISCOVER/Cinzel, github.com/huertatipografica/Alegreya). Embedded so the app works offline. */
@@ -1277,6 +1277,50 @@ function resolveD12(dice, edge, target, critOn = 1) {
 /* ---------- party values: shared Hope and sessions ---------- */
 let syncUserId = null; const syncRoles = new Map(); const partyChars = new Map();
 const canEditCamp = k => !!k && (!syncUserId || syncRoles.get(k.id) !== 'player');
+/* ---------- private GM notes ----------
+   Notes live ONLY in this device-local store and, when signed in, in the
+   gm_notes table (RLS: campaign GM only). They are never written into
+   campaign JSON, so they never sync to player devices. Legacy notes found
+   in campaign JSON are extracted here and cleared from the campaign. */
+const GM_NOTES_KEY = KEY + '.gm-notes';
+const GmNotes = {
+  data: {}, // campId -> { charId: note }
+  load() {
+    this.data = {};
+    try {
+      const o = JSON.parse(localStorage.getItem(GM_NOTES_KEY) || '{}');
+      if (o && typeof o === 'object' && !Array.isArray(o)) {
+        for (const [cid, m] of Object.entries(o).slice(0, 100)) {
+          if (!/^[A-Za-z0-9_-]{1,64}$/.test(cid) || !m || typeof m !== 'object' || Array.isArray(m)) continue;
+          const clean = {};
+          for (const [ch, v] of Object.entries(m).slice(0, 100))
+            if (/^[A-Za-z0-9_-]{1,64}$/.test(ch) && typeof v === 'string' && v) clean[ch] = v.slice(0, 2000);
+          if (Object.keys(clean).length) this.data[cid] = clean;
+        }
+      }
+    } catch (e) { this.data = {}; }
+  },
+  save() { try { localStorage.setItem(GM_NOTES_KEY, JSON.stringify(this.data)); } catch (e) { /* quota */ } },
+  get(cid, ch) { return (this.data[cid] || {})[ch] || ''; },
+  set(cid, ch, v, queue = true) {
+    v = String(v || '').trim().slice(0, 2000);
+    if (v) (this.data[cid] = this.data[cid] || {})[ch] = v;
+    else if (this.data[cid]) { delete this.data[cid][ch]; if (!Object.keys(this.data[cid]).length) delete this.data[cid]; }
+    this.save();
+    if (queue && typeof Sync !== 'undefined' && Sync.queueGmNote) Sync.queueGmNote(cid, ch);
+  },
+  purge(cid) { if (this.data[cid]) { delete this.data[cid]; this.save(); } },
+  // Move legacy campaign-JSON notes into the private store (keep=false drops
+  // them, e.g. on a player's device). Returns true if any were present.
+  extract(k, keep) {
+    const legacy = (k && k.gmNotes) || {}, ids = Object.keys(legacy);
+    if (k) k.gmNotes = {};
+    if (!ids.length) return false;
+    if (keep) ids.forEach(ch => { const v = this.get(k.id, ch) || legacy[ch]; if (v) this.set(k.id, ch, v); });
+    return true;
+  },
+};
+GmNotes.load();
 const campOf = c => (c && c.campaignId ? S.campaigns.find(k => k.id === c.campaignId) || null : null);
 const hopeOf = c => { const k = campOf(c); return k ? k.hope : c.hope; };
 const peakOf = c => { const k = campOf(c); return k ? k.hopePeak : c.hopePeak; };
@@ -1475,7 +1519,7 @@ const dlgBody = d => $('.dlg-b', d);
 function confirmDlg({ title, text, ok = 'Confirm', cancel = 'Cancel', danger = false }) {
   return new Promise(res => {
     let done = false;
-    const d = openDialog({ title, body: `<p>${text}</p><div class="dlg-f"><button class="btn ghost" data-r="no">${esc(cancel)}</button><button class="btn ${danger ? 'danger' : 'pri'}" data-r="yes">${esc(ok)}</button></div>`, onClose: () => { if (!done) res(false); } });
+    const d = openDialog({ title, body: `<p>${esc(text)}</p><div class="dlg-f"><button class="btn ghost" data-r="no">${esc(cancel)}</button><button class="btn ${danger ? 'danger' : 'pri'}" data-r="yes">${esc(ok)}</button></div>`, onClose: () => { if (!done) res(false); } });
     d.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; done = true; closeDialog(true); res(b.dataset.r === 'yes'); });
   });
 }
@@ -1499,7 +1543,7 @@ function download(name, obj) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
 }
 const slug = s => (String(s || 'champion').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'champion');
-const bundle = (list, camps) => ({ app: 'twilight-sword-champions', version: SCHEMA_VERSION, exported: nowISO(), characters: list, campaigns: camps || [] });
+const bundle = (list, camps) => ({ app: 'twilight-sword-champions', version: SCHEMA_VERSION, exported: nowISO(), characters: list, campaigns: (camps || []).map(k => Object.assign({}, k, { gmNotes: {} })) }); // GM notes are private: never exported
 
 /* ============================================================
    MODEL
@@ -1508,6 +1552,8 @@ const bundle = (list, camps) => ({ app: 'twilight-sword-champions', version: SCH
    produces HTML: the log stores plain text and views escape it.
    ============================================================ */
 const SCHEMA_VERSION = 2;
+const APP_VERSION = 'v2026.12.12';
+const APP_BUILD = 'quick-wins+gm-notes';
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const LIM = { name: 80, short: 120, text: 400, long: 20000, list: 200, log: 150 };
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -1827,10 +1873,12 @@ function loadStore() {
     try { const rep = mkRep(''); const k = normCampaign(x, rep); if (rep.fatal) throw new Error(rep.fatal); S.campaigns.push(k); }
     catch (e) { S.quarantine.push({ at: nowISO(), kind: 'campaign', reason: String(e.message || e).slice(0, 200), raw: x }); RECOVERY.chars++; }
   }
+  S.campaigns.forEach(k => GmNotes.extract(k, true)); // legacy GM notes -> private store
   const camps = new Set(S.campaigns.map(k => k.id));
   S.chars.forEach(c => { if (c.campaignId && !camps.has(c.campaignId)) c.campaignId = null; });
   // migrate: old per-character Hope stays as "solo Hope"
   [...S.chars, ...S.campaigns].forEach(baseline);
+  saveNow(); // persist campaigns with legacy GM notes cleared
 }
 let saveT = null;
 function saveNow() {
@@ -1869,7 +1917,7 @@ function restoreOne(u) {
     if (i >= 0) S.chars[i] = c; else S.chars.unshift(c);
     baseline(c); Repo.changed('char', c);
   } else {
-    const k = normCampaign(data); const i = S.campaigns.findIndex(x => x.id === u.id);
+    const k = normCampaign(data); GmNotes.extract(k, true); const i = S.campaigns.findIndex(x => x.id === u.id);
     if (i >= 0) S.campaigns[i] = k; else S.campaigns.unshift(k);
     baseline(k); Repo.changed('camp', k);
   }
@@ -3853,8 +3901,8 @@ function kParty(k) {
       ${c.boon ? `<span class="tag">${sess(c).boonUsed ? 'Boon (used one)' : 'Boon'}</span>` : ''}${advAvail(c) > 0 ? '<span class="tag">Advancement</span>' : ''}
       ${sts.map(x => `<span class="stchip" style="--sc:${x.c}">${x.n}${c.status[x.k].rounds ? ` ${c.status[x.k].rounds}r` : ''}</span>`).join('')}</span>
       <span class="pactions">${c._remote ? '' : `<span class="qhp" role="group" aria-label="Quick Hearts for ${esc(c.name || 'Champion')}">${[-5,-1,1,5].map(d => `<button class="btn sm ghost" data-act="party-hp" data-id="${esc(c.id)}" data-d="${d}" aria-label="${d < 0 ? 'Damage' : 'Heal'} ${esc(c.name || 'Champion')} ${Math.abs(d)}">${d > 0 ? '+' + d : d}</button>`).join('')}</span>`}
-      ${canEditCamp(k) ? `<button class="btn sm ghost" data-act="k-gmnote" data-id="${esc(c.id)}">${k.gmNotes[c.id] ? 'GM note' : '+ GM note'}</button>` : ''}
-      ${canEditCamp(k) && k.gmNotes[c.id] ? `<span class="small muted">GM: ${esc(k.gmNotes[c.id])}</span>` : ''}</span>
+      ${canEditCamp(k) ? `<button class="btn sm ghost" data-act="k-gmnote" data-id="${esc(c.id)}">${GmNotes.get(k.id, c.id) ? 'GM note' : '+ GM note'}</button>` : ''}
+      ${canEditCamp(k) && GmNotes.get(k.id, c.id) ? `<span class="small muted">GM: ${esc(GmNotes.get(k.id, c.id))}</span>` : ''}</span>
       ${c._remote ? '' : `<button class="ib sm" data-act="k-unlink" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name || 'Unnamed')} from the campaign">${IC.x}</button>`}</li>`; }).join('')}</ul>`
       : '<div class="empty-state"><p>No Champions in this campaign yet.</p><div class="row"><button class="btn sm" data-act="k-link">Add Champions</button><button class="btn sm ghost" data-act="new">New Champion</button></div></div>'}
     <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-act="recap">Session recap</button>${canEditCamp(k) ? '<button class="btn sm ghost" data-act="k-party-rest">Rest party</button><button class="btn sm ghost" data-act="k-party-heal">Heal all</button><button class="btn sm ghost" data-act="k-party-clear">Clear status (not K.O.)</button>' : ''}</div>
@@ -4347,10 +4395,10 @@ function rollEnemyAction(k, e) {
 }
 function openGmNote(k, charId) {
   const c = members(k).find(x => x.id === charId); if (!c) return;
-  const d = openDialog({ title: `GM note — ${c.name || 'Unnamed'}`, sub: 'Only the GM sees this in the app', body: `
-    <label class="f" style="margin-top:0"><span>Note</span><textarea class="in" id="gmNote" rows="5" maxlength="2000" placeholder="Secret, hook, reminder…">${esc(k.gmNotes[charId] || '')}</textarea></label>
+  const d = openDialog({ title: `GM note — ${c.name || 'Unnamed'}`, sub: 'Private: only you (the GM) can read this; it never syncs to players', body: `
+    <label class="f" style="margin-top:0"><span>Note</span><textarea class="in" id="gmNote" rows="5" maxlength="2000" placeholder="Secret, hook, reminder…">${esc(GmNotes.get(k.id, charId))}</textarea></label>
     <div class="dlg-f"><button class="btn pri" data-r="ok">Save note</button></div>` });
-  onR(d, 'ok', () => { const v = $('#gmNote', d).value.trim().slice(0, 2000); if (v) k.gmNotes[charId] = v; else delete k.gmNotes[charId]; touchCamp(k); closeDialog(true); render(); });
+  onR(d, 'ok', () => { GmNotes.set(k.id, charId, $('#gmNote', d).value); closeDialog(true); render(); });
 }
 
 function openQuest(k) {
@@ -4681,19 +4729,31 @@ const RULES_REF = [
   ['Status effects', STATUS.map(s => `${s.n}: ${s.t}`).join(' ')],
   ['Rest', 'Once per day with a meal and a safe place to sleep: all Hearts and Stamina back, spells recharge, remove 1 status effect (K.O. first if you are K.O.).'],
   ['Short Rest', 'Once between Rests, if not K.O. or in danger: pick Hearts/Stamina recovery, or remove 1 status effect. One expended spell can recharge.'],
-  ['Boon', 'A Boon lets you reroll or push a roll further once per session per Champion — decide before the result settles, per your GM.'],
+  ['Boon', 'You can hold only 1 Boon, and use at most 1 per Session. Spend it to score a critical success (even after failing the roll), save a Champion who is about to go K.O. (they recover 1D12 Hearts instead), or recover all your Stamina.'],
+  ['Actions', 'On your Turn: one movement (up to Near) plus one action — attack, activate a feat, cast a spell, dash, defense (Advantage on your next parry/dodge), help an ally (+1 to their next roll), interact, push, wait, or escape. One reaction per Round (parry with Strength or dodge with Agility, decided after seeing the damage) and one free action per Turn (draw/swap an equipped weapon, eat, drink).'],
+  ['Critical failure', 'Rolling a 12 on the D12 is always a critical failure, whatever your Ability. The action completely fails with a dire consequence: lose your edge, an item or a resource; harm yourself or an ally or suffer a status effect; make a fool of yourself; or act slower/clumsier than expected. On an attack or parry it can damage your weapon (durability); a thrown boomerang does not come back.'],
   ['Hope and Despair', 'Completing quests raises party Hope and lowers a region\u2019s Despair. Every 4 Hope (peak) earns an Advancement. A region at Despair 0 is free.'],
   ['Countdowns', 'Long tasks get a countdown die. At session end roll it: 3 or lower finishes by next session; otherwise the die shrinks a step.'],
   ['Success at a Cost', 'When a roll barely works, the GM may offer success with a price: a status effect, lost gear, noise, or time.'],
   ['Zin', '100 Green = 10 Blue = 1 Red. Silver Zin is worth 5 Red, Golden Zin 10 Red. Selling usually returns 25% of value.'],
   ['Fishing', 'At any body of water with a fishing rod: Agility roll to catch 1D6 fish, D20 per fish on the Fish table.'],
   ['Watch (camp)', 'Camp action: if Monsters approach, Perception roll with Advantage to spot them before they attack. Forgoing Rest to stand guard grants camp Safety.'],
-  ['Stamina', 'Spend before a roll for Advantage, to activate a feat, or cast an expended spell. Stamina does not reroll; Boon turns a failure into a critical success.'],
+  ['Stamina', 'Spend before a roll for Advantage, to activate a feat, or cast an expended spell. Stamina does not reroll; a Boon turns a failure into a critical success.'],
+  ['Durability', 'Optional gritty rule (Settings toggle), only if the whole table wants it. A new weapon rolls D12 durability (1–12): −1 each if small, old or monster loot; +1 each if heavy, a shield or shop-bought. When the weapon is damaged (critical failure attacking/parrying, Hitting Hard, a Monster makes you drop it), roll D12: higher than durability breaks it for good; equal or lower lowers durability by 1. At 0 it breaks. Blacksmiths repair +1 for 50 Zin, once per damage.'],
+  ['Hitting Hard', 'After a successful weapon attack, willingly damage that weapon to repeat the damage roll. Once per attack, and you must keep the new result. With durability on, the damage triggers the durability D12 check.'],
   ['Keyboard shortcuts', '? rules · H home · N new Champion (roster) · R rest (sheet) · D dice tray (sheet) · 1–5 sheet tabs · 1–4 campaign tabs · Ctrl+Z undo. Shortcuts pause while typing.'],
 ];
 function openRules() {
-  const d = openDialog({ title: 'Quick rules reference', wide: true, body: '<input class="in" id="rulesQ" type="search" placeholder="Search rules…" aria-label="Search rules"><dl class="rules-list" id="rulesL"></dl>' });
-  const draw = q => { $('#rulesL', d).innerHTML = RULES_REF.filter(([t, x]) => !q || (t + ' ' + x).toLowerCase().includes(q)).map(([t, x]) => `<dt>${esc(t)}</dt><dd class="small">${esc(x)}</dd>`).join('') || '<p class="muted">Nothing matches.</p>'; };
+  const d = openDialog({ title: 'Quick rules reference', wide: true, body: '<input class="in" id="rulesQ" type="search" placeholder="Search rules or feats…" aria-label="Search rules and feats"><dl class="rules-list" id="rulesL"></dl>' });
+  const draw = q => {
+    const rules = RULES_REF.filter(([t, x]) => !q || (t + ' ' + x).toLowerCase().includes(q))
+      .map(([t, x]) => `<dt>${esc(t)}</dt><dd class="small">${esc(x)}</dd>`).join('');
+    const feats = q ? Object.values(FEATS)
+      .filter(f => (f.n + ' ' + f.t + ' ' + (WAYS[f.way] ? WAYS[f.way].title : '')).toLowerCase().includes(q))
+      .slice(0, 30)
+      .map(f => `<dt>${esc(f.n)} <span class="small muted">(${esc(WAYS[f.way] ? WAYS[f.way].title : 'Feat')})</span></dt><dd class="small">${esc(f.t)}</dd>`).join('') : '';
+    $('#rulesL', d).innerHTML = (rules + feats) || '<p class="muted">Nothing matches.</p>';
+  };
   draw('');
   $('#rulesQ', d).addEventListener('input', e => draw(e.target.value.trim().toLowerCase()));
   setTimeout(() => $('#rulesQ', d).focus(), 30);
@@ -5290,7 +5350,7 @@ function openEquipEditor(id, preset) {
     touch(c); closeDialog(true); render();
   });
   onR(d, 'stow', () => { const v = commit(); c.equip = c.equip.filter(x => x !== src); c.inv.push(invFromEquip(v)); addLog(c, `Stowed <b>${esc(v.n)}</b>`, 'gear'); touch(c); closeDialog(true); render(); toast(`${v.n} moved to your pack`); });
-  onR(d, 'del', async () => { if (await confirmDlg({ title: 'Delete equipment', text: `Delete ${esc(src.n)}?`, ok: 'Delete', danger: true })) { c.equip = c.equip.filter(x => x !== src); touch(c); render(); } });
+  onR(d, 'del', async () => { if (await confirmDlg({ title: 'Delete equipment', text: `Delete ${src.n}?`, ok: 'Delete', danger: true })) { c.equip = c.equip.filter(x => x !== src); touch(c); render(); } });
   onR(d, 'use', () => { useItem(c, src, 'equip'); });
 }
 function useItem(c, it, from) {
@@ -5366,7 +5426,7 @@ function openItem(id) {
     addLog(c, `Wearing <b>${esc(c.armor.n)}</b>`, 'gear'); touch(c); closeDialog(true); render();
   });
   onR(d, 'edit', () => openInvEditor(it.uid));
-  onR(d, 'del', async () => { if (await confirmDlg({ title: 'Delete item', text: `Delete ${esc(it.n)}${it.qty > 1 ? ` (all ${it.qty})` : ''}?`, ok: 'Delete', danger: true })) { c.inv = c.inv.filter(x => x !== it); touch(c); render(); } });
+  onR(d, 'del', async () => { if (await confirmDlg({ title: 'Delete item', text: `Delete ${it.n}${it.qty > 1 ? ` (all ${it.qty})` : ''}?`, ok: 'Delete', danger: true })) { c.inv = c.inv.filter(x => x !== it); touch(c); render(); } });
 }
 function openInvEditor(id, preset) {
   const c = cur(), isNew = !id;
@@ -5522,7 +5582,8 @@ function openSettings() {
       <div class="sub">Your data</div>
       <p class="small" style="margin-top:0">Everything is saved in this browser on this device and works offline. Export a JSON file to back up or move to another device, then import it there.</p>
       <div class="dlg-f"><button class="btn" data-r="exp" ${S.chars.length || S.campaigns.length ? '' : 'disabled'}>${IC.down} Export all</button><button class="btn" data-r="imp">${IC.up} Import</button></div>
-      ${S.quarantine.length ? `<p class="small">${plural(S.quarantine.length, 'saved entry', 'saved entries')} couldn't be read and ${S.quarantine.length === 1 ? 'is' : 'are'} set aside.</p><div class="dlg-f"><button class="btn ghost" data-r="q">Review set-aside data</button></div>` : ''}`;
+      ${S.quarantine.length ? `<p class="small">${plural(S.quarantine.length, 'saved entry', 'saved entries')} couldn't be read and ${S.quarantine.length === 1 ? 'is' : 'are'} set aside.</p><div class="dlg-f"><button class="btn ghost" data-r="q">Review set-aside data</button></div>` : ''}
+      <p class="small muted" style="text-align:center;margin:14px 0 0">Twilight Sword Champions ${APP_VERSION} · build ${APP_BUILD}<br>Not seeing a new feature? Hard-refresh (Ctrl+Shift+R) — your data stays.</p>`;
   }
   draw();
   onR(d, 'theme', t => { S.settings.theme = t.dataset.v; save(); applyTheme(); render(); draw(); });
@@ -5638,6 +5699,7 @@ function importText(text) {
       const i = S.campaigns.findIndex(x => x.id === k.id);
       if (i >= 0 && mode === 'copy') { const nid = uid(); remap.set(k.id, nid); k.id = nid; k.name = k.name.slice(0, 68) + ' (imported)'; S.campaigns.unshift(k); }
       else if (i >= 0) S.campaigns[i] = k; else S.campaigns.unshift(k);
+      GmNotes.extract(k, true); // imported legacy notes go private, never back into campaign JSON
       baseline(k); Repo.changed('camp', k);
     }
     const ids = new Set(S.campaigns.map(k => k.id));
@@ -5791,7 +5853,7 @@ Object.assign(ACT, {
   'feat-roll': t => { const c = cur(), f = FEATS[t.dataset.id]; if (f.song && c.status.silence.on) { toast('You are Silenced and can\'t sing'); return; } openRoll({ title: f.n, sub: f.t, abil: f.roll, kind: 'feat', note: f.song && !hasInstrument(c) ? 'You need an equipped musical instrument.' : '' }); },
   'feat-use': t => { const c = cur(); c.used[t.dataset.id] = t.dataset.v === '1'; touch(c); render(); },
   meditate: () => { const c = cur(); if (c.used.meditation) return; c.used.meditation = true; c.stamina.cur = Math.min(maxS(c), c.stamina.cur + 1); addLog(c, '<b>Meditation</b>: +1 Stamina'); touch(c); render(); },
-  'feat-del': async t => { const c = cur(), f = c.feats.find(x => x.uid === t.dataset.id); if (!f) return; if (await confirmDlg({ title: 'Remove feat', text: `Remove ${esc(FEATS[f.id].n)}? Spells it taught stay on your list until you remove them.`, ok: 'Remove', danger: true })) { keepFull(c, () => (c.feats = c.feats.filter(x => x !== f))); touch(c); render(); } },
+  'feat-del': async t => { const c = cur(), f = c.feats.find(x => x.uid === t.dataset.id); if (!f) return; if (await confirmDlg({ title: 'Remove feat', text: `Remove ${FEATS[f.id].n}? Spells it taught stay on your list until you remove them.`, ok: 'Remove', danger: true })) { keepFull(c, () => (c.feats = c.feats.filter(x => x !== f))); touch(c); render(); } },
   'feat-choice': t => openFeatChoice(t.dataset.id),
   'add-feat': () => openFeatPicker('edit'),
   advance: () => openFeatPicker('advance'),
@@ -5909,7 +5971,7 @@ document.addEventListener('change', e => {
 // Settings live in the <script type="application/json" id="ts-online"> block near the end of
 // the file, so you can fill them in without touching the code (the code's fingerprint stays valid).
 const ONLINE_CONFIG = (() => {
-  const d = { url: '', anonKey: '', providers: ['google', 'discord'], sdk: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js', sdkIntegrity: '' };
+  const d = { url: '', anonKey: '', providers: ['google', 'discord'], sdk: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', sdkIntegrity: '' };
   try {
     const el = document.getElementById('ts-online'), o = el ? JSON.parse(el.textContent || '{}') : {};
     if (typeof o.url === 'string' && /^https:\/\/[a-z0-9.-]+$/i.test(o.url)) d.url = o.url;
@@ -5976,6 +6038,7 @@ const Sync = {
   persist() { try { localStorage.setItem(OUTBOX_KEY, JSON.stringify({ box: Object.fromEntries(this.box), rolls: this.rolls, calls: this.calls || [] })); } catch (e) { /* quota: retry next flush */ } },
   queue(kind, obj) { this.box.set(`${kind}:${obj.id}`, { kind, id: obj.id, op: 'upsert' }); this.later(); },
   queueDelete(kind, id) { this.box.set(`${kind}:${id}`, { kind, id, op: 'delete' }); this.later(); },
+  queueGmNote(camp, char) { this.box.set(`gmnote:${camp}:${char}`, { kind: 'gmnote', id: camp + ':' + char, camp, char, op: 'upsert' }); this.later(); },
   rpc(name, args) { this.calls = (this.calls || []).concat({ name, args }).slice(-50); this.later(); },
   roll(c, entry) { this.rolls.push({ campaign_id: c.campaignId, character_id: c.id, entry, at: new Date(entry.t).toISOString() }); this.later(); },
   later() { this.persist(); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 400); },
@@ -5995,6 +6058,19 @@ const Sync = {
         if (job.kind === 'character') {
           if (job.op === 'delete') await must(sb.from('characters').delete().eq('id', job.id));
           else { const c = S.chars.find(x => x.id === job.id); if (c) await must(sb.from('characters').upsert(charRow(c))); }
+        } else if (job.kind === 'gmnote') {
+          // Private GM notes: separate table, RLS GM-only. Failures (incl. the
+          // table not existing yet) keep the job queued and never block other sync.
+          try {
+            if (Online.role(job.camp) === 'player') { GmNotes.purge(job.camp); }
+            else {
+              const note = GmNotes.get(job.camp, job.char);
+              if (note) await must(sb.from('gm_notes').upsert({ campaign_id: job.camp, character_id: job.char, gm_id: me.id, note, updated_at: nowISO() }, { onConflict: 'campaign_id,character_id' }));
+              else await must(sb.from('gm_notes').delete().eq('campaign_id', job.camp).eq('character_id', job.char).eq('gm_id', me.id));
+            }
+            this.box.delete(key);
+          } catch (e) { /* stay queued; note is safe in the local private store */ }
+          continue;
         } else if (job.kind === 'campaign') {
           const role = Online.role(job.id);
           if (job.op === 'delete') { if (role === 'gm') await must(sb.from('campaigns').delete().eq('id', job.id)); }
@@ -6023,10 +6099,32 @@ const Sync = {
       const seenParty = new Set((chars || []).filter(r => r.owner_id !== me.id).map(r => r.id));
       [...partyChars.keys()].forEach(id => { if (!seenParty.has(id)) partyChars.delete(id); });
       for (const row of chars || []) mergeChar(row, me.id);
+      await this.pullGmNotes(sb, me);
       Online.state = navigator.onLine ? 'online' : 'offline'; Online.lastError = '';
       saveNow(); render();
     } catch (e) { this.fail(e); }
     finally { this.pulling = false; }
+  },
+  async pullGmNotes(sb, me) {
+    let rows;
+    try { rows = await must(sb.from('gm_notes').select('campaign_id,character_id,note,updated_at').eq('gm_id', me.id)); }
+    catch (e) { return; } // gm_notes table may not exist yet; notes stay local + queued
+    const server = {};
+    (rows || []).forEach(r => { if (r.note) (server[r.campaign_id] = server[r.campaign_id] || {})[r.character_id] = String(r.note).slice(0, 2000); });
+    for (const cid of Object.keys(GmNotes.data)) if (syncRoles.get(cid) === 'player') GmNotes.purge(cid);
+    for (const [cid, m] of Object.entries(server)) {
+      if (syncRoles.get(cid) === 'player') continue;
+      const merged = Object.assign({}, m);
+      for (const [ch, v] of Object.entries(GmNotes.data[cid] || {})) {
+        if (this.box.has(`gmnote:${cid}:${ch}`)) merged[ch] = v; // unsent local edit wins
+        else if (!(ch in m)) { merged[ch] = v; this.queueGmNote(cid, ch); } // local-only: upload
+      }
+      GmNotes.data[cid] = merged;
+    }
+    for (const [cid, m] of Object.entries(GmNotes.data))
+      if (syncRoles.get(cid) === 'gm') for (const ch of Object.keys(m))
+        if (!server[cid] || !(ch in server[cid])) this.queueGmNote(cid, ch);
+    GmNotes.save();
   },
   subscribe() {
     const sb = Online.sb; if (!sb || this.chan) return;
@@ -6040,6 +6138,14 @@ const Sync = {
         if (p.new && p.new.data && Online.user) { mergeChar(p.new, Online.user.id); saveNow(); render(); }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_members' }, () => { this.pull(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'gm_notes' }, p => {
+        if (!Online.user) return;
+        const row = p.eventType === 'DELETE' ? p.old : p.new;
+        if (!row || row.gm_id !== Online.user.id || syncRoles.get(row.campaign_id) === 'player') return;
+        if (Sync.box.has(`gmnote:${row.campaign_id}:${row.character_id}`)) return; // unsent local edit wins
+        GmNotes.set(row.campaign_id, row.character_id, p.eventType === 'DELETE' ? '' : row.note || '', false);
+        render();
+      })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rolls' }, p => {
         const k = S.campaigns.find(x => x.id === p.new.campaign_id); if (!k || p.new.character_id && S.chars.some(c => c.id === p.new.character_id && !c._remote)) return;
         const who = (partyChars.get(p.new.character_id) || {}).name || 'A Champion';
@@ -6058,19 +6164,24 @@ const Sync = {
 };
 async function must(q) { const { data, error } = await q; if (error) throw error; return data; }
 const charRow = c => ({ id: c.id, campaign_id: c.campaignId, name: c.name, data: Object.assign({}, c, { log: c.log.slice(0, 100) }), updated_at: c.updated });
-const campRow = k => ({ id: k.id, name: k.name, data: k, updated_at: k.updated });
+const campRow = k => ({ id: k.id, name: k.name, data: Object.assign({}, k, { gmNotes: {} }), updated_at: k.updated }); // GM notes never ride in campaign JSON
 function mergeCamp(row) {
   const rep = mkRep(''); const k = normCampaign(row.data, rep); if (rep.fatal) return;
   k.id = row.id; if (row.updated_at) k.updated = row.updated_at;
   const i = S.campaigns.findIndex(x => x.id === k.id);
   const role = syncRoles.get(k.id);
-  if (i < 0) { S.campaigns.push(k); baseline(k); return; }
+  // Legacy GM notes in campaign JSON: GM moves them to the private store and
+  // re-pushes the cleared campaign; players drop them and purge any local copy.
+  const hadLegacy = GmNotes.extract(k, role !== 'player');
+  if (role === 'player') GmNotes.purge(k.id);
+  const clearLegacy = () => { if (hadLegacy && role !== 'player') { const cur = S.campaigns.find(x => x.id === k.id) || k; cur.updated = nowISO(); Repo.changed('camp', cur); } };
+  if (i < 0) { S.campaigns.push(k); baseline(k); clearLegacy(); return; }
   if (role === 'player') { // server (GM) copy always wins; drop any local player edits
     Sync.box.delete('campaign:' + k.id); S.campaigns[i] = k; baseline(k); return;
   }
   const pending = Sync.box.has('campaign:' + k.id);
-  if (pending && (S.campaigns[i].updated || '') >= (k.updated || '')) return; // unsent GM edit wins until flushed
-  if ((k.updated || '') >= (S.campaigns[i].updated || '')) { S.campaigns[i] = k; baseline(k); }
+  if (pending && (S.campaigns[i].updated || '') >= (k.updated || '')) { clearLegacy(); return; } // unsent GM edit wins until flushed
+  if ((k.updated || '') >= (S.campaigns[i].updated || '')) { S.campaigns[i] = k; baseline(k); clearLegacy(); }
 }
 function mergeChar(row, me) {
   const rep = mkRep(''); const c = normalize(row.data, rep); if (rep.fatal) return;
