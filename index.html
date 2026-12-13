@@ -394,6 +394,7 @@ button.abil:hover .av{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-s
 /* 3D dice tumble */
 .reels{perspective:600px}
 .reel{transform-style:preserve-3d;background:linear-gradient(145deg,color-mix(in srgb,var(--teal) 22%,var(--bg2)),var(--bg2) 55%,color-mix(in srgb,var(--gold) 18%,var(--bg2)));box-shadow:0 10px 18px -8px rgba(0,0,0,.55),inset 0 10px 10px -8px rgba(255,255,255,.35),inset 0 -12px 12px -8px rgba(0,0,0,.45)}
+.reel[data-d="d12" i]::after{right:16%;bottom:6%}
 .reel[data-d="d12" i]{clip-path:polygon(50% 0,98% 35%,79% 100%,21% 100%,2% 35%);border-radius:0}
 .reel[data-d="d4" i]{clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0}
 .reel[data-d="d8" i]{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0}
